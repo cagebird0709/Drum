@@ -4,195 +4,1449 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#0b1016">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="鼓譜提詞機">
 <title>爵士鼓聽音動態譜提詞機</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230b1016'/%3E%3Ctext x='32' y='46' font-size='38' text-anchor='middle'%3E%F0%9F%A5%81%3C/text%3E%3C/svg%3E">
 <style>
-:root{color-scheme:dark;--bg:#0b1016;--panel:#151e29;--panel2:#1e2a38;--line:#344456;--txt:#f5f7fa;--muted:#aab8c7;--mint:#55e0c4;--red:#ff4f59;--gold:#ffd166;--blue:#4ca5ff}
-*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--txt);font:17px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
-button,input,textarea{font:inherit}button{min-height:58px;border:0;border-radius:15px;padding:13px 18px;background:#304154;color:white;font-weight:800;touch-action:manipulation}
-button.primary{background:#087e72}button.gold{background:#8a6417}button.red{background:#853c46}button:disabled{opacity:.45}
-input,textarea{width:100%;background:#0d151e;color:var(--txt);border:1px solid var(--line);border-radius:12px;padding:13px;min-height:52px}
-textarea{min-height:105px;resize:vertical}label{display:block;color:var(--muted);font-size:14px;margin:12px 0 6px}
-.app{max-width:1250px;margin:auto;padding:14px 14px calc(32px + env(safe-area-inset-bottom))}
-header{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:16px}
-h1{font-size:clamp(23px,4vw,34px);margin:3px 0}h2{font-size:20px;margin:0 0 12px}.muted,.small{color:var(--muted)}.small{font-size:13px}
+:root{
+  color-scheme:dark;
+  --bg:#0b1016;
+  --panel:#151e29;
+  --panel2:#1e2a38;
+  --line:#344456;
+  --txt:#f5f7fa;
+  --muted:#aab8c7;
+  --mint:#55e0c4;
+  --red:#ff4f59;
+  --gold:#ffd166;
+  --blue:#4ca5ff;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--bg);color:var(--txt);font:17px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI","Noto Sans TC",sans-serif;overscroll-behavior-y:contain}
+body.stage-open{overflow:hidden}
+button,input,textarea{font:inherit}
+button{min-height:52px;border:0;border-radius:14px;padding:12px 16px;background:#304154;color:#fff;font-weight:800;touch-action:manipulation;cursor:pointer;transition:transform .08s ease,opacity .15s ease,background .15s ease}
+button:active{transform:scale(.98)}
+button.primary{background:#087e72}
+button.gold{background:#8a6417}
+button.red{background:#853c46}
+button.subtle{background:#233142;color:#dbe5f0;font-weight:700;min-height:44px;padding:8px 14px;font-size:15px}
+button:disabled{opacity:.45;cursor:not-allowed}
+input,textarea{width:100%;background:#0d151e;color:var(--txt);border:1px solid var(--line);border-radius:12px;padding:12px 13px;min-height:48px}
+input[type="file"]{padding:10px;font-size:15px}
+input[type="range"]{min-height:36px;padding:0;background:transparent;border:0;accent-color:var(--mint)}
+textarea{min-height:96px;resize:vertical}
+label{display:block;color:var(--muted);font-size:14px;margin:12px 0 6px}
+.app{
+  max-width:1280px;
+  margin:auto;
+  padding:calc(12px + env(safe-area-inset-top)) calc(14px + env(safe-area-inset-right)) calc(32px + env(safe-area-inset-bottom)) calc(14px + env(safe-area-inset-left));
+}
+header{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:14px}
+h1{font-size:clamp(22px,3.6vw,32px);margin:2px 0}
+h2{font-size:20px;margin:0 0 10px}
+.muted,.small{color:var(--muted)}
+.small{font-size:13px;line-height:1.45}
 .kicker{font-size:12px;letter-spacing:.13em;color:var(--mint);font-weight:900}
-.panel{background:var(--panel);border:1px solid var(--line);border-radius:19px;padding:16px;margin:12px 0}
-.toolbar{display:flex;gap:10px;flex-wrap:wrap}.toolbar>*{flex:1 1 150px}
-.grid{display:grid;grid-template-columns:1.5fr 1fr;gap:14px}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:15px;margin:12px 0}
+.toolbar{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.toolbar>*{flex:1 1 130px}
+.grid{display:grid;grid-template-columns:1.55fr 1fr;gap:14px;align-items:start}
 .song-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:13px}
-.song-card{background:linear-gradient(145deg,#1b2938,#121a24);border:1px solid #35495d;border-radius:18px;padding:18px;min-height:155px;display:flex;flex-direction:column;justify-content:space-between;gap:12px}
-.song-card h3{font-size:22px;margin:0;overflow-wrap:anywhere}.song-card button{width:100%}
+.song-card{background:linear-gradient(145deg,#1b2938,#121a24);border:1px solid #35495d;border-radius:18px;padding:18px;min-height:150px;display:flex;flex-direction:column;justify-content:space-between;gap:12px}
+.song-card h3{font-size:22px;margin:0;overflow-wrap:anywhere}
+.song-card button{width:100%}
+.song-header-title{font-size:clamp(20px,3vw,28px);font-weight:900;margin:2px 0 0;overflow-wrap:anywhere}
 .hero{display:grid;grid-template-columns:1fr auto;align-items:center;gap:14px}
-.detect{font-size:clamp(21px,3.5vw,30px);min-height:82px;padding:18px 25px;background:#087e72}
+.hero-actions{display:flex;flex-direction:column;gap:8px;min-width:220px}
+.detect{font-size:clamp(20px,3vw,28px);min-height:74px;padding:15px 22px;background:#087e72}
 .detect.listening{background:#a13b45;box-shadow:0 0 0 3px #ff697355}
-.time{font-size:clamp(40px,8vw,72px);font-weight:950;letter-spacing:.02em;font-variant-numeric:tabular-nums;line-height:1.1}
-.status{display:flex;align-items:center;gap:9px;color:var(--muted);font-size:14px;margin-top:8px}
-.dot{width:10px;height:10px;border-radius:50%;background:#718092}.dot.live{background:var(--mint);box-shadow:0 0 12px var(--mint)}
-.score{height:min(58vh,650px);min-height:300px;position:relative;overflow:hidden;background:#070a0e;border:1px solid #364352;border-radius:16px;display:flex;align-items:center;justify-content:center}
-.score img{max-width:100%;max-height:100%;object-fit:contain}.score .empty{color:#748396;text-align:center;padding:25px}
-.playhead{position:absolute;left:0;top:0;bottom:0;width:5px;background:#ff424dc2;box-shadow:0 0 16px #ff394c;pointer-events:none}
-.cue{font-size:clamp(25px,4.8vw,43px);font-weight:900;line-height:1.35;white-space:pre-wrap;overflow-wrap:anywhere;margin-top:14px;color:#fff}
-.score-title{font-size:clamp(23px,4vw,34px);font-weight:900;margin:12px 0 0}
+.time{font-size:clamp(38px,7vw,66px);font-weight:950;letter-spacing:.02em;font-variant-numeric:tabular-nums;line-height:1.05}
+.status{display:flex;align-items:center;gap:9px;color:var(--muted);font-size:14px;margin-top:8px;flex-wrap:wrap}
+.dot{width:10px;height:10px;border-radius:50%;background:#718092;flex-shrink:0}
+.dot.live{background:var(--mint);box-shadow:0 0 12px var(--mint)}
+.dot.warn{background:var(--gold);box-shadow:0 0 10px var(--gold)}
+.meter-wrap{display:flex;align-items:center;gap:8px;margin-top:8px}
+.meter{flex:1;max-width:240px;height:7px;background:#243242;border-radius:99px;overflow:hidden}
+.meter>i{display:block;height:100%;width:0%;background:linear-gradient(90deg,var(--mint),var(--gold),var(--red));transition:width .06s linear}
+.score-head{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:8px}
+.score{height:min(58vh,640px);height:min(58dvh,640px);min-height:280px;position:relative;overflow:hidden;background:#070a0e;border:1px solid #364352;border-radius:16px;display:flex;align-items:center;justify-content:center;user-select:none}
+.score img{max-width:100%;max-height:100%;object-fit:contain;display:block}
+.score .empty{color:#8394a8;text-align:center;padding:24px;line-height:1.6}
+.playhead{position:absolute;left:0;top:0;height:100%;width:5px;margin-left:-2px;background:#ff424dd8;box-shadow:0 0 16px #ff394c;pointer-events:none;border-radius:3px}
+.cue{font-size:clamp(24px,4.2vw,40px);font-weight:900;line-height:1.35;white-space:pre-wrap;overflow-wrap:anywhere;margin-top:10px;color:#fff}
+.score-title{font-size:clamp(22px,3.6vw,32px);font-weight:900;margin:10px 0 0}
+.scrub-bar{margin-top:12px;padding:10px 12px;background:#0f1720;border:1px solid #2b3a4b;border-radius:12px}
+.scrub-row{display:flex;align-items:center;gap:10px}
+.scrub-time{font-size:13px;color:var(--muted);font-variant-numeric:tabular-nums;min-width:46px;text-align:center}
 .segment{background:#111a24;border:1px solid #344456;border-radius:14px;padding:13px;margin:9px 0}
-.seg-head{display:flex;justify-content:space-between;gap:8px;align-items:center}.seg-head strong{font-size:17px}.segment img{max-width:130px;max-height:65px;object-fit:contain;margin-top:8px}
-.segment button{min-height:43px;padding:9px 12px;font-size:14px}
+.segment.is-active{border-color:var(--mint);box-shadow:0 0 0 2px #55e0c433}
+.seg-head{display:flex;justify-content:space-between;gap:8px;align-items:center}
+.seg-head strong{font-size:17px;overflow-wrap:anywhere}
+.segment img{max-width:140px;max-height:72px;object-fit:contain;margin-top:8px;border-radius:6px;background:#070a0e;display:block}
+.segment button{min-height:44px;padding:8px 12px;font-size:14px}
+.thumb-preview{display:flex;align-items:center;gap:10px;margin-top:8px;padding:8px;background:#0d151e;border:1px solid var(--line);border-radius:10px}
+.thumb-preview img{width:84px;height:56px;object-fit:contain;background:#05070a;border-radius:6px}
+.thumb-preview button{min-height:38px;padding:6px 12px;font-size:13px}
 .row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
-#preview{display:none;position:fixed;z-index:30;left:50%;bottom:calc(14px + env(safe-area-inset-bottom));transform:translateX(-50%);width:min(94vw,620px);background:#1b2735f5;border:2px solid var(--gold);border-radius:17px;padding:12px;box-shadow:0 8px 40px #000c}
-.preview-inner{display:flex;align-items:center;gap:13px}#previewImg{width:105px;height:68px;object-fit:contain;background:#080b10;border-radius:8px}
+#preview{display:none;position:fixed;z-index:80;left:50%;bottom:calc(14px + env(safe-area-inset-bottom));transform:translateX(-50%);width:min(94vw,640px);background:#1b2735f5;border:2px solid var(--gold);border-radius:17px;padding:12px;box-shadow:0 8px 40px #000c;pointer-events:none}
+.preview-inner{display:flex;align-items:center;gap:13px}
+#previewImg{width:105px;height:68px;object-fit:contain;background:#080b10;border-radius:8px;flex-shrink:0}
 .count{font-size:34px;font-weight:950;color:var(--gold);font-variant-numeric:tabular-nums}
-.hidden{display:none!important}.notice{padding:12px;border-radius:12px;background:#302b1d;color:#ffe09a;border:1px solid #66582e;font-size:13px}
-.progress{height:6px;background:#263343;border-radius:99px;overflow:hidden;margin-top:10px}.progress>i{display:block;height:100%;width:0;background:var(--mint)}
-@media(max-width:850px){.grid{grid-template-columns:1fr}.score{height:46vh;min-height:250px}.app{padding:10px}.panel{padding:13px}.hero{grid-template-columns:1fr}.hero .time{text-align:left}}
+.hidden{display:none!important}
+.notice{padding:12px;border-radius:12px;background:#302b1d;color:#ffe09a;border:1px solid #66582e;font-size:13px;line-height:1.5}
+.notice.ok{background:#122e2b;color:#9df5e4;border-color:#266960}
+.notice.err{background:#341c21;color:#ffb4bc;border-color:#753540}
+.progress{height:6px;background:#263343;border-radius:99px;overflow:hidden;margin-top:10px}
+.progress>i{display:block;height:100%;width:0;background:var(--mint);transition:width .12s linear}
+.badge{display:inline-block;font-size:11px;font-weight:800;padding:2px 8px;border-radius:99px;background:#243547;color:#c7d6e6;margin-left:6px;vertical-align:middle}
+.badge.v2{background:#0f3f39;color:var(--mint)}
+.badge.v1{background:#4d3b14;color:var(--gold)}
+
+/* Full-screen tablet stage mode */
+.score-panel.stage{
+  position:fixed;
+  inset:0;
+  z-index:60;
+  margin:0;
+  border:0;
+  border-radius:0;
+  background:#05080c;
+  display:flex;
+  flex-direction:column;
+  overflow:hidden;
+  padding:calc(12px + env(safe-area-inset-top)) calc(16px + env(safe-area-inset-right)) calc(16px + env(safe-area-inset-bottom)) calc(16px + env(safe-area-inset-left));
+  transition:padding-bottom .16s ease;
+}
+body.stage-open.has-preview .score-panel.stage{
+  padding-bottom:calc(112px + env(safe-area-inset-bottom));
+}
+.score-panel.stage .score{
+  flex:1;
+  height:auto;
+  min-height:0;
+  border-color:#263240;
+}
+.score-panel.stage .scrub-bar,
+.score-panel.stage .score-hint{display:none}
+.score-panel.stage .cue{font-size:clamp(24px,4.2vw,42px);margin-top:8px;max-height:22vh;overflow:auto}
+.stage-bar{display:none;align-items:center;gap:10px;flex-wrap:wrap}
+.score-panel.stage .stage-bar{display:flex}
+.stage-time{font-size:clamp(24px,4vw,38px);font-weight:950;font-variant-numeric:tabular-nums;color:var(--mint)}
+
+@media(max-width:900px){
+  .grid{grid-template-columns:1fr}
+  .score{height:48vh;height:48dvh;min-height:250px}
+  .hero{grid-template-columns:1fr}
+  .hero-actions{min-width:0;width:100%}
+  .hero .time{text-align:left}
+  .app{padding:calc(10px + env(safe-area-inset-top)) calc(10px + env(safe-area-inset-right)) calc(28px + env(safe-area-inset-bottom)) calc(10px + env(safe-area-inset-left))}
+  .panel{padding:13px}
+}
+@media(max-width:480px){
+  .row{grid-template-columns:1fr}
+}
 </style>
 </head>
 <body>
 <div class="app">
 <header>
- <div><div class="kicker">DRUM LISTENING PROMPTER</div><h1>🥁 爵士鼓聽音動態譜</h1><div class="small">只聽外部音樂 · 不播放音樂</div></div>
- <button id="homeBtn" class="hidden">⌂ 歌曲庫</button>
+  <div>
+    <div class="kicker">DRUM LISTENING PROMPTER</div>
+    <h1>🥁 爵士鼓聽音動態譜</h1>
+    <div class="small">只聽外部音樂 · 不播放音樂 · 專為平板練鼓設計</div>
+  </div>
+  <button id="homeBtn" class="hidden">⌂ 歌曲庫</button>
 </header>
 
 <section id="homeView">
- <section class="panel">
-  <div class="toolbar" style="align-items:center"><div style="flex:2"><h2 style="margin:0">我的練鼓歌曲</h2><div class="small">歌曲、聲紋與譜面都保存在這台 iPad 的 Safari</div></div><button id="addBtn" class="primary">＋ 新增歌曲</button></div>
- </section>
- <div id="songList" class="song-grid"><div class="panel muted">正在讀取歌曲庫…</div></div>
- <section class="panel"><div class="notice">第一次建立歌曲時，會在 iPad 本機分析音檔並建立聲紋庫。分析時間依歌曲長度及 iPad 效能而異。完成後練習時不需要播放網頁內的音樂。</div></section>
+  <section class="panel">
+    <div class="toolbar">
+      <div style="flex:2">
+        <h2 style="margin:0">我的練鼓歌曲</h2>
+        <div class="small">歌曲、聲紋與譜面皆儲存在這台裝置的瀏覽器（IndexedDB）</div>
+      </div>
+      <button id="addBtn" class="primary">＋ 新增歌曲</button>
+    </div>
+  </section>
+  <div id="songList" class="song-grid"><div class="panel muted">正在讀取歌曲庫…</div></div>
+  <section class="panel">
+    <div class="notice">
+      第一次建立歌曲時，會在本機分析音檔並建立聲紋庫（不會上傳音檔）。建議將此頁「加入主畫面」使用，平板練鼓時螢幕會自動保持恆亮。
+    </div>
+  </section>
 </section>
 
 <section id="createView" class="hidden">
- <section class="panel">
-  <h2>新增練習歌曲</h2>
-  <label>歌名</label><input id="newName" placeholder="例如：練習曲 01">
-  <label>匯入該首歌的 MP3 / M4A（只用來建立聲紋，不會播放）</label><input id="newAudio" type="file" accept=".mp3,.m4a,audio/mpeg,audio/mp4">
-  <div class="small" style="margin-top:7px">建議使用完整、未剪輯的音檔。聲紋分析完成後，音檔本身不必留在歌曲資料中。</div>
-  <div class="toolbar" style="margin-top:15px"><button id="cancelCreate">取消</button><button id="createSong" class="primary">建立歌曲並分析聲紋</button></div>
-  <div id="analysisStatus" class="small" style="margin-top:12px"></div><div class="progress"><i id="analysisProgress"></i></div>
- </section>
+  <section class="panel">
+    <h2 id="createHeading">新增練習歌曲</h2>
+    <label for="newName">歌名</label>
+    <input id="newName" placeholder="例如：練習曲 01" autocomplete="off">
+    <label for="newAudio">匯入該首歌的音檔（MP3 / M4A / WAV / AAC，只用來建立聲紋，不會播放）</label>
+    <input id="newAudio" type="file" accept="audio/*,.mp3,.m4a,.wav,.aac,.flac,.ogg,.mp4">
+    <div class="small" style="margin-top:7px">建議使用完整、未剪輯的音檔。聲紋分析完成後，原始音檔不會存進歌曲資料，節省平板空間。</div>
+    <div class="toolbar" style="margin-top:15px">
+      <button id="cancelCreate">取消</button>
+      <button id="createSong" class="primary">建立歌曲並分析聲紋</button>
+    </div>
+    <div id="analysisStatus" class="small" style="margin-top:12px"></div>
+    <div class="progress"><i id="analysisProgress"></i></div>
+  </section>
 </section>
 
 <section id="detailView" class="hidden">
- <div class="toolbar" style="margin:5px 0 12px"><button id="backToLibrary">← 歌曲庫</button><button id="editSongName">✎ 修改歌名</button><button id="deleteSong" class="red">刪除歌曲</button></div>
- <section class="panel">
-  <div class="hero">
-   <div><div class="kicker">MICROPHONE TRACKING</div><div class="time" id="detectedTime">00:00</div><div class="status"><span class="dot" id="micDot"></span><span id="micStatus">尚未開始聽音偵測</span></div></div>
-   <button id="listenBtn" class="detect">🎙️ 開始聽音偵測</button>
+  <div class="toolbar" style="margin:4px 0 10px">
+    <button id="backToLibrary">← 歌曲庫</button>
+    <button id="editSongName">✎ 修改歌名</button>
+    <button id="deleteSong" class="red">刪除歌曲</button>
   </div>
-  <div class="small" id="matchInfo" style="margin-top:10px">聲紋庫已就緒後，請讓 iPad 麥克風聽到外部音響播放的音樂。</div>
- </section>
- <div class="grid">
-  <main>
-   <section class="panel">
-    <div class="small" id="activeRange">目前段落：尚未定位</div>
-    <div class="score" id="scoreStage"><div class="empty" id="scoreEmpty">🎼<br>偵測到音樂後，對應鼓譜會顯示在這裡</div><img id="scoreImg" class="hidden" alt="目前段落鼓譜"><div id="playhead" class="playhead hidden"></div></div>
-    <div id="activeTitle" class="score-title">等待聲紋定位</div><div id="activeCue" class="cue"></div>
-    <div class="small" style="margin-top:12px">紅色光條依目前段落進度平滑移動</div>
-   </section>
-  </main>
-  <aside>
-   <section class="panel">
-    <h2>段落設定</h2>
-    <div class="small">所有時間皆使用分：秒，例如 01:20</div>
-    <label>段落名稱</label><input id="segName" placeholder="前奏、主歌、副歌、過門…">
-    <div class="row"><div><label>開始時間（分:秒）</label><input id="segStart" placeholder="00:00" inputmode="numeric"></div><div><label>結束時間（分:秒）</label><input id="segEnd" placeholder="00:30" inputmode="numeric"></div></div>
-    <label>手寫鼓譜照片</label><input id="segPhoto" type="file" accept="image/*">
-    <label>文字節奏提示</label><textarea id="segCue" placeholder="例如：過門口訣、1e&a 2e&a…"></textarea>
-    <div class="toolbar" style="margin-top:12px"><button id="clearSegForm">清空</button><button id="saveSegment" class="primary">儲存段落</button></div>
-    <div id="segFormStatus" class="small" style="margin-top:8px"></div>
-   </section>
-   <section class="panel">
-    <h2>⚡ 時間點插入／取代</h2>
-    <div class="small">指定一段時間，取代該時段原有內容；被切開的前後段會自動保留。</div>
-    <div class="row"><div><label>從（分:秒）</label><input id="insStart" placeholder="01:20" inputmode="numeric"></div><div><label>到（分:秒）</label><input id="insEnd" placeholder="01:25" inputmode="numeric"></div></div>
-    <label>新片段名稱</label><input id="insName" placeholder="例如：副歌過門">
-    <label>新片段鼓譜照片</label><input id="insPhoto" type="file" accept="image/*">
-    <label>新片段文字提示</label><textarea id="insCue" placeholder="可只放圖片、只放文字，或兩者都有"></textarea>
-    <button id="insertReplace" class="gold" style="width:100%;margin-top:12px">⚡ 插入並取代指定時段</button>
-    <div id="insertStatus" class="small" style="margin-top:8px"></div>
-   </section>
-   <section class="panel">
-    <h2>歌曲段落時間軸</h2><div id="segmentList"></div>
-   </section>
-   <section class="panel">
-    <h2>聽音定位狀態</h2>
-    <div class="notice">麥克風會先經過高通濾波，降低低頻大鼓干擾。每 2 秒分析一次，成功定位後以內部時鐘推進；若音樂倒帶並持續吻合前段聲紋，會切回新的位置。</div>
-   </section>
-  </aside>
- </div>
+
+  <section id="legacyBanner" class="panel hidden">
+    <div class="notice">
+      這首歌是使用舊版（v1）聲紋建立的，建議重新匯入音檔升級為新版（v2）聲紋，可大幅提升平板麥克風辨識準確度，並完整保留你已設定的所有段落與照片。
+      <div style="margin-top:10px">
+        <button id="upgradeFpBtn" class="gold">↑ 重新匯入音檔升級聲紋 (v2)</button>
+      </div>
+    </div>
+  </section>
+
+  <section class="panel">
+    <div class="hero">
+      <div>
+        <div class="kicker">MICROPHONE TRACKING <span id="fpBadge" class="badge"></span></div>
+        <div class="song-header-title" id="songTitleDisplay"></div>
+        <div class="time" id="detectedTime">00:00</div>
+        <div class="status">
+          <span class="dot" id="micDot"></span>
+          <span id="micStatus">尚未開始聽音偵測</span>
+        </div>
+        <div class="meter-wrap">
+          <span class="small">收音音量</span>
+          <div class="meter"><i id="micMeter"></i></div>
+        </div>
+      </div>
+      <div class="hero-actions">
+        <button id="listenBtn" class="detect">🎙️ 開始聽音偵測</button>
+        <button id="resyncBtn" class="subtle hidden">↻ 重新全曲搜尋定位</button>
+      </div>
+    </div>
+    <div class="small" id="matchInfo" style="margin-top:10px">聲紋庫就緒後，請讓平板麥克風聽到外部音響播放的音樂。</div>
+  </section>
+
+  <div class="grid">
+    <main>
+      <section class="panel score-panel" id="scorePanel">
+        <div class="score-head">
+          <div class="small" id="activeRange">目前段落：尚未定位</div>
+          <div class="stage-bar">
+            <span class="stage-time" id="stageTime">00:00</span>
+            <button id="stageListenBtn" class="subtle">🎙️ 開始</button>
+          </div>
+          <button id="stageToggleBtn" class="subtle">⛶ 全螢幕提詞</button>
+        </div>
+        <div class="score" id="scoreStage">
+          <div class="empty" id="scoreEmpty">🎼<br>偵測到音樂後，對應鼓譜會顯示在這裡<br><span class="small">（也可拖曳下方時間軸手動預覽譜面）</span></div>
+          <img id="scoreImg" class="hidden" alt="目前段落鼓譜">
+          <div id="playhead" class="playhead hidden"></div>
+        </div>
+        <div id="activeTitle" class="score-title">等待聲紋定位</div>
+        <div id="activeCue" class="cue"></div>
+        <div class="scrub-bar">
+          <div class="small" style="margin-bottom:4px">手動預覽時間軸（可在未開麥克風時檢查譜面與位置）</div>
+          <div class="scrub-row">
+            <span class="scrub-time" id="scrubCur">00:00</span>
+            <input id="scrubRange" type="range" min="0" max="60" step="0.2" value="0" aria-label="手動預覽歌曲時間">
+            <span class="scrub-time" id="scrubTotal">00:00</span>
+          </div>
+        </div>
+        <div class="small score-hint" style="margin-top:10px">紅色光條依目前段落進度平滑移動（有鼓譜圖時對齊圖片寬度）</div>
+      </section>
+    </main>
+
+    <aside>
+      <section class="panel">
+        <h2 id="segFormTitle">段落設定</h2>
+        <div class="small">時間格式支援 <code>01:20</code>、<code>1:20</code>、<code>01：20</code> 或 <code>01.20</code></div>
+        <label for="segName">段落名稱</label>
+        <input id="segName" placeholder="前奏、主歌、副歌、過門…" autocomplete="off">
+        <div class="row">
+          <div>
+            <label for="segStart">開始時間（分:秒）</label>
+            <input id="segStart" placeholder="00:00" inputmode="text" autocomplete="off">
+          </div>
+          <div>
+            <label for="segEnd">結束時間（分:秒）</label>
+            <input id="segEnd" placeholder="00:30" inputmode="text" autocomplete="off">
+          </div>
+        </div>
+        <label for="segPhoto">手寫鼓譜照片（自動壓縮優化平板效能）</label>
+        <input id="segPhoto" type="file" accept="image/*">
+        <div id="segPhotoPreview" class="thumb-preview hidden">
+          <img id="segPhotoImg" alt="已選鼓譜預覽">
+          <span class="small" id="segPhotoInfo" style="flex:1">已載入圖片</span>
+          <button id="segPhotoClear" type="button" class="red">移除</button>
+        </div>
+        <label for="segCue">文字節奏提示</label>
+        <textarea id="segCue" placeholder="例如：過門口訣、1e&a 2e&a…"></textarea>
+        <div class="toolbar" style="margin-top:12px">
+          <button id="clearSegForm">清空</button>
+          <button id="saveSegment" class="primary">儲存段落</button>
+        </div>
+        <div id="segFormStatus" class="small" style="margin-top:8px"></div>
+      </section>
+
+      <section class="panel">
+        <h2>⚡ 時間點插入／取代</h2>
+        <div class="small">指定一段時間，取代該時段原有內容；被切開的前後段會自動保留。</div>
+        <div class="row">
+          <div>
+            <label for="insStart">從（分:秒）</label>
+            <input id="insStart" placeholder="01:20" inputmode="text" autocomplete="off">
+          </div>
+          <div>
+            <label for="insEnd">到（分:秒）</label>
+            <input id="insEnd" placeholder="01:25" inputmode="text" autocomplete="off">
+          </div>
+        </div>
+        <label for="insName">新片段名稱</label>
+        <input id="insName" placeholder="例如：副歌過門" autocomplete="off">
+        <label for="insPhoto">新片段鼓譜照片</label>
+        <input id="insPhoto" type="file" accept="image/*">
+        <div id="insPhotoPreview" class="thumb-preview hidden">
+          <img id="insPhotoImg" alt="新片段圖片預覽">
+          <span class="small" id="insPhotoInfo" style="flex:1">已載入圖片</span>
+          <button id="insPhotoClear" type="button" class="red">移除</button>
+        </div>
+        <label for="insCue">新片段文字提示</label>
+        <textarea id="insCue" placeholder="可只放圖片、只放文字，或兩者都有"></textarea>
+        <button id="insertReplace" class="gold" style="width:100%;margin-top:12px">⚡ 插入並取代指定時段</button>
+        <div id="insertStatus" class="small" style="margin-top:8px"></div>
+      </section>
+
+      <section class="panel">
+        <h2>歌曲段落時間軸</h2>
+        <div id="segmentList"></div>
+      </section>
+
+      <section class="panel">
+        <h2>聽音定位原理與小提示</h2>
+        <div class="notice">
+          麥克風先經 180 Hz 高通濾波以降低大鼓低頻干擾，並與歌曲聲紋統一重新取樣至 11025 Hz、採音量無關的 24 頻段對數頻譜（180–4800 Hz）。每 2 秒比對一次最近 2 秒音訊，並即時校準目前播放時間；偵測到倒帶或跳段並連續吻合時，會自動切換過去。
+        </div>
+      </section>
+    </aside>
+  </div>
 </section>
 </div>
-<div id="preview"><div class="preview-inner"><img id="previewImg" alt="下一段鼓譜縮圖"><div style="flex:1"><div class="small">NEXT SECTION｜下一段預告</div><strong id="previewName">下一段</strong></div><div class="count" id="previewCount">3</div></div></div>
+
+<div id="preview">
+  <div class="preview-inner">
+    <img id="previewImg" alt="下一段鼓譜縮圖">
+    <div style="flex:1;min-width:0">
+      <div class="small">NEXT SECTION｜下一段預告</div>
+      <strong id="previewName" style="display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">下一段</strong>
+    </div>
+    <div class="count" id="previewCount">3</div>
+  </div>
+</div>
 
 <script>
 (()=>{'use strict';
-const $=id=>document.getElementById(id),DB='drum-listen-prompter-v1',STORE='songs';
-let db,songs=[],song=null,editingId=null,formImage=null,insertImage=null;
-let audioCtx=null,micStream=null,sourceNode=null,filterNode=null,processor=null;
-let listening=false,buffer=[],sampleTimer=null,clockTimer=null,lastMatch=null,lastMatchAt=0,rewindCandidate=null,rewindSince=0;
-let currentTime=0,displayTime=0,lastTick=0,raf=0,matchBusy=false,confidence=0;
-const clone=x=>JSON.parse(JSON.stringify(x));
-function openDB(){return new Promise((res,rej)=>{const r=indexedDB.open(DB,1);r.onupgradeneeded=()=>r.result.createObjectStore(STORE,{keyPath:'id'});r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error);});}
-function allSongs(){return new Promise((res,rej)=>{const r=db.transaction(STORE).objectStore(STORE).getAll();r.onsuccess=()=>res(r.result||[]);r.onerror=()=>rej(r.error);});}
-function putSong(){return new Promise((res,rej)=>{const tx=db.transaction(STORE,'readwrite');tx.objectStore(STORE).put(song);tx.oncomplete=res;tx.onerror=()=>rej(tx.error);});}
-function deleteSongDB(id){return new Promise((res,rej)=>{const tx=db.transaction(STORE,'readwrite');tx.objectStore(STORE).delete(id);tx.oncomplete=res;tx.onerror=()=>rej(tx.error);});}
-function show(view){['homeView','createView','detailView'].forEach(id=>$(id).classList.toggle('hidden',id!==view));$('homeBtn').classList.toggle('hidden',view==='homeView');$('preview').style.display='none';}
-function mmss(sec){sec=Math.max(0,Math.floor(sec));return String(Math.floor(sec/60)).padStart(2,'0')+':'+String(sec%60).padStart(2,'0');}
-function parseTime(v){const m=String(v).trim().match(/^(\d{1,3}):([0-5]?\d)$/);if(!m)return null;return Number(m[1])*60+Number(m[2]);}
-function escapeHTML(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
-function renderHome(){$('songList').innerHTML=songs.length?songs.sort((a,b)=>b.updated-a.updated).map(s=>`<article class="song-card"><div><div class="kicker">MY DRUM BOOK</div><h3>${escapeHTML(s.name)}</h3><div class="small">${s.segments.length} 個段落　·　${s.duration?mmss(s.duration):'聲紋已建立'}</div></div><button data-open="${s.id}" class="primary">開啟歌曲 →</button></article>`).join(''):'<div class="panel muted">歌曲庫還是空的，新增第一首練習曲吧！</div>';}
-async function refreshSongs(){songs=await allSongs();renderHome();}
-$('addBtn').onclick=()=>{show('createView');$('newName').value='';$('newAudio').value='';$('analysisStatus').textContent='';$('analysisProgress').style.width='0%';};
-$('cancelCreate').onclick=()=>show('homeView');$('homeBtn').onclick=()=>{stopListening();show('homeView');refreshSongs();};$('backToLibrary').onclick=()=>{stopListening();show('homeView');refreshSongs();};
+const $=id=>document.getElementById(id);
+const DB='drum-listen-prompter-v1',STORE='songs';
+const TARGET_SR=11025,FFT_N=1024,BANDS=24,F_MIN=180,F_MAX=4800,FP_VERSION=2;
+const WINDOW_SEC=2,MAX_IMG_DIM=1600,IMG_QUALITY=0.84;
+
+let db=null,songs=[],song=null,editingId=null,formImage='',insertImage='';
+let upgradingSongId=null,imageBusy=false,insertImageBusy=false;
+let audioCtx=null,micStream=null,sourceNode=null,filterNode=null,processor=null,silentGain=null;
+let listening=false,buffer=[],bufferSamples=0,sampleTimer=null;
+let lastMatch=null,lastMatchAt=0,rewindCandidate=null,rewindSince=0;
+let currentTime=0,displayTime=0,lastTick=0,raf=0,matchBusy=false,confidence=0,micLevel=0,forceGlobalSearch=false;
+let wakeLock=null,stageMode=false,manualScrubbing=false;
+let lastShownSegKey=null,lastShownPreviewId=null,lastActiveCardId=null;
+
+function uid(){
+  if(window.crypto&&typeof crypto.randomUUID==='function')return crypto.randomUUID();
+  const arr=new Uint8Array(16);
+  if(window.crypto&&crypto.getRandomValues)crypto.getRandomValues(arr);
+  else for(let i=0;i<16;i++)arr[i]=Math.floor(Math.random()*256);
+  arr[6]=(arr[6]&0x0f)|0x40;
+  arr[8]=(arr[8]&0x3f)|0x80;
+  const h=Array.from(arr,b=>b.toString(16).padStart(2,'0')).join('');
+  return `${h.slice(0,8)}-${h.slice(8,12)}-${h.slice(12,16)}-${h.slice(16,20)}-${h.slice(20)}`;
+}
+
+// IndexedDB helpers
+function openDB(){
+  return new Promise((res,rej)=>{
+    const r=indexedDB.open(DB,1);
+    r.onupgradeneeded=()=>{
+      if(!r.result.objectStoreNames.contains(STORE))r.result.createObjectStore(STORE,{keyPath:'id'});
+    };
+    r.onsuccess=()=>res(r.result);
+    r.onerror=()=>rej(r.error);
+  });
+}
+function allSongs(){
+  return new Promise((res,rej)=>{
+    const r=db.transaction(STORE).objectStore(STORE).getAll();
+    r.onsuccess=()=>res(r.result||[]);
+    r.onerror=()=>rej(r.error);
+  });
+}
+function putSong(obj=song){
+  return new Promise((res,rej)=>{
+    const tx=db.transaction(STORE,'readwrite');
+    tx.objectStore(STORE).put(obj);
+    tx.oncomplete=res;
+    tx.onerror=()=>rej(tx.error);
+  });
+}
+function deleteSongDB(id){
+  return new Promise((res,rej)=>{
+    const tx=db.transaction(STORE,'readwrite');
+    tx.objectStore(STORE).delete(id);
+    tx.oncomplete=res;
+    tx.onerror=()=>rej(tx.error);
+  });
+}
+
+// UI helpers
+function show(view){
+  if(view!=='detailView'&&stageMode)setStageMode(false);
+  ['homeView','createView','detailView'].forEach(id=>$(id).classList.toggle('hidden',id!==view));
+  $('homeBtn').classList.toggle('hidden',view==='homeView');
+  $('preview').style.display='none';
+  document.body.classList.remove('has-preview');
+  lastShownPreviewId=null;
+}
+function mmss(sec){
+  sec=Math.max(0,Math.floor(Number.isFinite(sec)?sec:0));
+  return String(Math.floor(sec/60)).padStart(2,'0')+':'+String(sec%60).padStart(2,'0');
+}
+function parseTime(v){
+  const norm=String(v||'').trim()
+    .replace(/：/g,':')
+    .replace(/[．。]/g,'.')
+    .replace(/\s+/g,':');
+  const m=norm.match(/^(\d{1,3})[:.](\d{1,2})$/);
+  if(!m)return null;
+  const min=Number(m[1]),sec=Number(m[2]);
+  if(sec>=60)return null;
+  return min*60+sec;
+}
+function escapeHTML(s){
+  return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+}
+function setStatus(el,msg,kind){
+  el.textContent=msg||'';
+  el.style.color=kind==='err'?'#ff8f96':kind==='ok'?'#55e0c4':'var(--muted)';
+}
+
+// Screen Wake Lock (keeps tablet screen on during practice)
+async function requestWakeLock(){
+  if(!('wakeLock' in navigator)||wakeLock)return;
+  try{
+    wakeLock=await navigator.wakeLock.request('screen');
+    wakeLock.addEventListener('release',()=>{wakeLock=null;});
+  }catch{}
+}
+async function releaseWakeLock(){
+  if(!wakeLock)return;
+  try{await wakeLock.release();}catch{}
+  wakeLock=null;
+}
+document.addEventListener('visibilitychange',()=>{
+  if(document.visibilityState==='visible'){
+    if(listening||stageMode)requestWakeLock();
+    if(listening&&audioCtx&&audioCtx.state!=='running'){
+      audioCtx.resume().catch(()=>{});
+    }
+  }
+});
+
+// Stage fullscreen overlay (reliable on iPadOS Safari without video element)
+function setStageMode(on){
+  stageMode=Boolean(on);
+  $('scorePanel').classList.toggle('stage',stageMode);
+  document.body.classList.toggle('stage-open',stageMode);
+  $('stageToggleBtn').textContent=stageMode?'✕ 結束全螢幕':'⛶ 全螢幕提詞';
+  if(stageMode)requestWakeLock();
+  else if(!listening)releaseWakeLock();
+  updatePlayheadBounds(displayTime);
+}
+$('stageToggleBtn').onclick=()=>setStageMode(!stageMode);
+$('stageListenBtn').onclick=()=>listening?stopListening():startListening();
+
+// Library view
+function renderHome(){
+  const sorted=[...songs].sort((a,b)=>(b.updated||0)-(a.updated||0));
+  $('songList').innerHTML=sorted.length?sorted.map(s=>{
+    const isV2=(s.fpVersion||1)>=FP_VERSION;
+    return `<article class="song-card">
+      <div>
+        <div class="kicker">MY DRUM BOOK <span class="badge ${isV2?'v2':'v1'}">${isV2?'v2':'v1'}</span></div>
+        <h3>${escapeHTML(s.name)}</h3>
+        <div class="small">${(s.segments||[]).length} 個段落　·　${s.duration?mmss(s.duration):'聲紋已建立'}</div>
+      </div>
+      <button data-open="${escapeHTML(s.id)}" class="primary">開啟歌曲 →</button>
+    </article>`;
+  }).join(''):'<div class="panel muted">歌曲庫還是空的，新增第一首練習曲吧！</div>';
+}
+async function refreshSongs(){
+  songs=await allSongs();
+  renderHome();
+}
+function openCreateView(upgradeTarget=null){
+  upgradingSongId=upgradeTarget?upgradeTarget.id:null;
+  $('createHeading').textContent=upgradeTarget?`升級聲紋：${upgradeTarget.name}`:'新增練習歌曲';
+  $('createSong').textContent=upgradeTarget?'重新分析並升級為 v2 聲紋':'建立歌曲並分析聲紋';
+  $('newName').value=upgradeTarget?upgradeTarget.name:'';
+  $('newName').disabled=Boolean(upgradeTarget);
+  $('newAudio').value='';
+  $('analysisStatus').textContent='';
+  $('analysisProgress').style.width='0%';
+  show('createView');
+}
+$('addBtn').onclick=()=>openCreateView(null);
+$('upgradeFpBtn').onclick=()=>{if(!song)return;stopListening();openCreateView(song);};
+$('cancelCreate').onclick=()=>{
+  if(upgradingSongId&&song&&song.id===upgradingSongId){upgradingSongId=null;show('detailView');}
+  else{upgradingSongId=null;show('homeView');}
+};
+$('homeBtn').onclick=()=>{stopListening();upgradingSongId=null;show('homeView');refreshSongs();};
+$('backToLibrary').onclick=()=>{stopListening();upgradingSongId=null;show('homeView');refreshSongs();};
 $('songList').onclick=e=>{const b=e.target.closest('[data-open]');if(b)openSong(b.dataset.open);};
 
-// Fast radix-2 FFT and compact log-frequency band-energy fingerprint.
-function fftPower(input){const n=input.length,re=new Float32Array(input),im=new Float32Array(n);let j=0;for(let i=1;i<n;i++){let bit=n>>1;for(;j&bit;bit>>=1)j^=bit;j^=bit;if(i<j){let t=re[i];re[i]=re[j];re[j]=t;}}for(let len=2;len<=n;len<<=1){const a=-2*Math.PI/len,wr0=Math.cos(a),wi0=Math.sin(a);for(let i=0;i<n;i+=len){let wr=1,wi=0;for(let k=0;k<len/2;k++){const ur=re[i+k],ui=im[i+k],vr=re[i+k+len/2]*wr-im[i+k+len/2]*wi,vi=re[i+k+len/2]*wi+im[i+k+len/2]*wr;re[i+k]=ur+vr;im[i+k]=ui+vi;re[i+k+len/2]=ur-vr;im[i+k+len/2]=ui-vi;const nr=wr*wr0-wi*wi0;wi=wr*wi0+wi*wr0;wr=nr;}}}const p=new Float32Array(n/2);for(let k=1;k<n/2;k++)p[k]=re[k]*re[k]+im[k]*im[k];return p;}
-function feature(samples,sr){const n=1024,stride=Math.max(1,Math.floor(sr/11025)),bands=24,acc=new Float32Array(bands);let frames=0;for(let off=0;off+n*stride<samples.length;off+=Math.max(1024,Math.floor(sr*.10))){const x=new Float32Array(n);for(let i=0;i<n;i++)x[i]=samples[off+i*stride]*(.5-.5*Math.cos(2*Math.PI*i/(n-1)));const p=fftPower(x);for(let b=0;b<bands;b++){const lo=Math.max(1,Math.floor(Math.pow(2,b/bands)*n/4)),hi=Math.max(lo+1,Math.floor(Math.pow(2,(b+1)/bands)*n/4));let sum=0;for(let k=lo;k<Math.min(hi,n/2);k++)sum+=p[k];acc[b]+=Math.log1p(sum);}frames++;}if(frames)for(let i=0;i<bands;i++)acc[i]/=frames;const mean=acc.reduce((a,b)=>a+b,0)/bands,norm=Math.sqrt(acc.reduce((a,b)=>a+(b-mean)**2,0))||1;return Array.from(acc,x=>(x-mean)/norm);}
-function cosine(a,b){let v=0;for(let i=0;i<a.length;i++)v+=a[i]*b[i];return v;}
-async function buildFingerprints(file){const ctx=new(window.AudioContext||window.webkitAudioContext)();try{const ab=await file.arrayBuffer(),audio=await ctx.decodeAudioData(ab.slice(0)),rate=audio.sampleRate,ch=audio.numberOfChannels,len=audio.length;let mono=new Float32Array(len);for(let c=0;c<ch;c++){const d=audio.getChannelData(c);for(let i=0;i<len;i++)mono[i]+=d[i]/ch;}const count=Math.ceil(audio.duration),fps=[];for(let sec=0;sec<count;sec++){const a=Math.floor(sec*rate),b=Math.min(len,Math.floor((sec+1)*rate));fps.push(feature(mono.subarray(a,b),rate));const pct=Math.round((sec+1)/count*100);$('analysisProgress').style.width=pct+'%';$('analysisStatus').textContent=`正在分析聲紋：${sec+1} / ${count} 秒（${pct}%）`;if(sec%4===0)await new Promise(r=>setTimeout(r,0));}return {fps,duration:audio.duration};}finally{await ctx.close();}}
-$('createSong').onclick=async()=>{const name=$('newName').value.trim(),file=$('newAudio').files[0];if(!name)return alert('請輸入歌名。');if(!file)return alert('請匯入 MP3 或 M4A 音檔。');if(!/\.(mp3|m4a)$/i.test(file.name)&&!file.type.startsWith('audio/'))return alert('請選擇 MP3 或 M4A 音檔。');$('createSong').disabled=true;try{$('analysisStatus').textContent='正在解碼音檔…';const result=await buildFingerprints(file);const fresh={id:crypto.randomUUID(),name,duration:result.duration,fingerprints:result.fps,segments:[],updated:Date.now(),version:1};song=fresh;await putSong();await refreshSongs();openSong(fresh.id);}catch(e){console.error(e);alert('聲紋分析失敗：'+(e.message||e)+'。請確認音檔格式及 Safari 可用記憶體。');}finally{$('createSong').disabled=false;}};
+// DSP: Anti-aliased resampling + radix-2 FFT + gain-invariant log-band fingerprint (v2)
+const hannWin=new Float32Array(FFT_N);
+for(let i=0;i<FFT_N;i++)hannWin[i]=0.5-0.5*Math.cos(2*Math.PI*i/(FFT_N-1));
 
-function openSong(id){song=songs.find(s=>s.id===id);if(!song)return;stopListening();currentTime=0;displayTime=0;editingId=null;formImage=null;insertImage=null;clearForm();renderSegments();show('detailView');$('detectedTime').textContent='00:00';$('activeTitle').textContent='等待聲紋定位';$('activeCue').textContent='';$('scoreImg').classList.add('hidden');$('scoreEmpty').classList.remove('hidden');$('playhead').classList.add('hidden');$('matchInfo').textContent=`聲紋庫：${song.fingerprints.length} 秒｜歌曲長度 ${mmss(song.duration)}`;}
-$('editSongName').onclick=async()=>{const n=prompt('修改歌名',song.name);if(n&&n.trim()){song.name=n.trim();song.updated=Date.now();await putSong();await refreshSongs();}};
-$('deleteSong').onclick=async()=>{if(!confirm(`確定刪除「${song.name}」及其所有聲紋、段落和譜圖？`))return;stopListening();await deleteSongDB(song.id);song=null;await refreshSongs();show('homeView');};
+const bandBins=(()=>{
+  const out=[];
+  for(let b=0;b<BANDS;b++){
+    const fLo=F_MIN*Math.pow(F_MAX/F_MIN,b/BANDS);
+    const fHi=F_MIN*Math.pow(F_MAX/F_MIN,(b+1)/BANDS);
+    const lo=Math.max(1,Math.floor(fLo*FFT_N/TARGET_SR));
+    const hi=Math.min(FFT_N/2-1,Math.max(lo+1,Math.ceil(fHi*FFT_N/TARGET_SR)));
+    out.push([lo,hi]);
+  }
+  return out;
+})();
 
-function clearForm(){editingId=null;formImage=null;$('segName').value='';$('segStart').value='';$('segEnd').value='';$('segCue').value='';$('segPhoto').value='';$('segFormStatus').textContent='';}
-$('clearSegForm').onclick=clearForm;
-$('segPhoto').onchange=e=>{const f=e.target.files[0];if(!f)return;readImage(f).then(v=>formImage=v).catch(()=>alert('圖片讀取失敗。'));};
-function readImage(file){return new Promise((res,rej)=>{const r=new FileReader();r.onload=()=>res(r.result);r.onerror=rej;r.readAsDataURL(file);});}
-$('saveSegment').onclick=async()=>{const name=$('segName').value.trim(),a=parseTime($('segStart').value),b=parseTime($('segEnd').value),cue=$('segCue').value.trim();if(!name)return alert('請輸入段落名稱。');if(a===null||b===null||b<=a)return alert('時間請使用分:秒格式，且結束時間要大於開始時間。');if(b>song.duration+1)return alert('段落結束時間超過歌曲長度。');const old=editingId?song.segments.find(x=>x.id===editingId):null,img=formImage||(old&&old.image)||'';if(!img&&!cue)return alert('請至少提供鼓譜照片或文字節奏提示。');const seg={id:editingId||crypto.randomUUID(),name,start:a,end:b,image:img,cue};if(editingId)song.segments=song.segments.map(x=>x.id===editingId?seg:x);else song.segments.push(seg);song.segments.sort((x,y)=>x.start-y.start);song.updated=Date.now();await putSong();clearForm();renderSegments();$('segFormStatus').textContent='段落已儲存。';};
-function renderSegments(){const list=$('segmentList');if(!song.segments.length){list.innerHTML='<div class="small muted">尚未建立段落。</div>';return;}list.innerHTML=song.segments.map((s,i)=>`<div class="segment"><div class="seg-head"><strong>${i+1}. ${escapeHTML(s.name)}</strong><span class="small">${mmss(s.start)}–${mmss(s.end)}</span></div>${s.cue?`<div class="small" style="margin-top:5px">${escapeHTML(s.cue)}</div>`:''}${s.image?`<img src="${s.image}" alt="">`:''}<div class="toolbar" style="margin-top:9px"><button data-edit="${s.id}">編輯</button><button data-remove="${s.id}" class="red">刪除</button></div></div>`).join('');}
-$('segmentList').onclick=e=>{const edit=e.target.closest('[data-edit]'),del=e.target.closest('[data-remove]');if(edit){const s=song.segments.find(x=>x.id===edit.dataset.edit);editingId=s.id;formImage=s.image||null;$('segName').value=s.name;$('segStart').value=mmss(s.start);$('segEnd').value=mmss(s.end);$('segCue').value=s.cue||'';$('segPhoto').value='';$('segFormStatus').textContent='正在編輯段落；重新選擇圖片即可更換。';window.scrollTo({top:$('segName').getBoundingClientRect().top+scrollY-20,behavior:'smooth'});}if(del){if(!confirm('刪除此段落？'))return;song.segments=song.segments.filter(x=>x.id!==del.dataset.remove);putSong().then(renderSegments);}};
-$('insertReplace').onclick=async()=>{const a=parseTime($('insStart').value),b=parseTime($('insEnd').value),name=$('insName').value.trim(),cue=$('insCue').value.trim();if(a===null||b===null||b<=a)return alert('請以分:秒輸入有效的起訖時間。');if(b>song.duration+1)return alert('指定時間超過歌曲長度。');if(!name)return alert('請輸入新片段名稱。');if(!insertImage&&!cue)return alert('請提供新片段照片或文字提示。');const replacement={id:crypto.randomUUID(),name,start:a,end:b,image:insertImage||'',cue};const next=[];for(const s of song.segments){if(s.end<=a||s.start>=b){next.push(s);continue;}if(s.start<a)next.push({...s,id:crypto.randomUUID(),end:a});if(s.end>b)next.push({...s,id:crypto.randomUUID(),start:b});}next.push(replacement);song.segments=next.sort((x,y)=>x.start-y.start);song.updated=Date.now();await putSong();renderSegments();$('insertStatus').textContent=`已取代 ${mmss(a)}–${mmss(b)}，原片段重疊部分已切開保留。`;$('insName').value='';$('insStart').value='';$('insEnd').value='';$('insCue').value='';$('insPhoto').value='';insertImage=null;};
-$('insPhoto').onchange=e=>{const f=e.target.files[0];if(f)readImage(f).then(v=>insertImage=v);};
-
-// Microphone: high-pass filter + two-second rolling capture.
-async function startListening(){if(!navigator.mediaDevices?.getUserMedia)return alert('此 Safari 不支援麥克風，請使用 HTTPS 並確認權限。');if(!song.fingerprints?.length)return alert('這首歌沒有可用的聲紋庫。');try{audioCtx=new(window.AudioContext||window.webkitAudioContext)();await audioCtx.resume();micStream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false,channelCount:1}});sourceNode=audioCtx.createMediaStreamSource(micStream);filterNode=audioCtx.createBiquadFilter();filterNode.type='highpass';filterNode.frequency.value=180;filterNode.Q.value=.707;processor=audioCtx.createScriptProcessor(4096,1,1);buffer=[];processor.onaudioprocess=e=>{if(!listening)return;const data=e.inputBuffer.getChannelData(0);buffer.push(new Float32Array(data));const maxSamples=audioCtx.sampleRate*2.25;let total=buffer.reduce((n,x)=>n+x.length,0);while(total>maxSamples&&buffer.length>1){total-=buffer.shift().length;}};sourceNode.connect(filterNode);filterNode.connect(processor);processor.connect(audioCtx.destination);listening=true;$('listenBtn').textContent='Ⅱ 暫停聽音偵測';$('listenBtn').classList.add('listening');$('micDot').classList.add('live');$('micStatus').textContent='正在聽取外部音樂…';lastTick=performance.now();raf=requestAnimationFrame(animate);sampleTimer=setInterval(analyseMic,2000);$('matchInfo').textContent='麥克風已啟動；每 2 秒比對一次聲紋。請讓 iPad 聽清楚外部音響。';}catch(e){console.error(e);stopListening();alert('無法啟動麥克風：'+(e.message||e)+'。請確認 HTTPS 與 Safari 麥克風權限。');}}
-function stopListening(){listening=false;clearInterval(sampleTimer);cancelAnimationFrame(raf);if(processor){processor.onaudioprocess=null;try{processor.disconnect();}catch{}}try{sourceNode?.disconnect();filterNode?.disconnect();}catch{}if(micStream)micStream.getTracks().forEach(t=>t.stop());if(audioCtx){audioCtx.close().catch(()=>{});}audioCtx=null;micStream=null;sourceNode=null;filterNode=null;processor=null;buffer=[];$('listenBtn').textContent='🎙️ 開始聽音偵測';$('listenBtn').classList.remove('listening');$('micDot').classList.remove('live');$('micStatus').textContent='聽音偵測已暫停';}
-$('listenBtn').onclick=()=>listening?stopListening():startListening();
-function animate(now){if(!listening)return;const dt=Math.min(.1,(now-lastTick)/1000);lastTick=now;if(lastMatch!==null){currentTime=Math.min(song.duration,lastMatch+(performance.now()-lastMatchAt)/1000);displayTime+=(currentTime-displayTime)*Math.min(1,dt*8);renderScore(displayTime);}raf=requestAnimationFrame(animate);}
-function micSamples(){const total=buffer.reduce((n,x)=>n+x.length,0);if(total<audioCtx.sampleRate*1.7)return null;const out=new Float32Array(total);let p=0;buffer.forEach(x=>{out.set(x,p);p+=x.length;});return out;}
-function getMicFrames(samples,sr){const sec=1,frames=[];for(let i=0;i<2;i++){const a=Math.floor(i*sec*sr),b=Math.min(samples.length,Math.floor((i+1)*sec*sr));if(b-a<sr*.65)return null;frames.push(feature(samples.subarray(a,b),sr));}return frames;}
-async function analyseMic(){if(!listening||matchBusy)return;const samples=micSamples();if(!samples)return;matchBusy=true;try{const frames=getMicFrames(samples,audioCtx.sampleRate);if(!frames)return;const fps=song.fingerprints,n=fps.length;let predicted=lastMatch===null?null:currentTime+2;let best={score:-2,time:0};const evaluate=(lo,hi)=>{for(let t=Math.max(0,lo);t<Math.min(n-1,hi);t++){const score=(cosine(frames[0],fps[t])+cosine(frames[1],fps[t+1]))/2;if(score>best.score)best={score,time:t};}};
- if(predicted===null)evaluate(0,n-1);else{evaluate(predicted-7,predicted+9);if(best.score<.58)evaluate(0,n-1);}
- confidence=best.score;
- const threshold=.48;
- if(best.score>=threshold){
-  const expected=predicted===null?best.time:predicted;
-  const jumpBack=predicted!==null&&best.time<expected-5;
-  if(jumpBack){if(rewindCandidate!==null&&Math.abs(rewindCandidate-best.time)<=3){if(performance.now()-rewindSince>=1700){lockMatch(best.time,best.score,true);rewindCandidate=null;}}else{rewindCandidate=best.time;rewindSince=performance.now();$('micStatus').textContent='偵測到可能倒帶，確認中…';}}
-  else{rewindCandidate=null;lockMatch(best.time,best.score,false);}
- }else{$('micStatus').textContent='正在聽音：訊號不足，持續比對…';}
- $('matchInfo').textContent=`最近比對相似度：${Math.max(0,best.score).toFixed(2)}｜每 2 秒更新；環境噪音可能影響結果。`;
- }catch(e){console.error(e);$('micStatus').textContent='音訊分析遇到問題，仍在嘗試…';}finally{matchBusy=false;}}
-function lockMatch(t,score,isRewind){lastMatch=t;lastMatchAt=performance.now();currentTime=t;displayTime=t;$('detectedTime').textContent=mmss(t);$('micStatus').textContent=isRewind?'已偵測倒帶，跳回重練位置':'已定位音樂進度';$('matchInfo').textContent=`定位 ${mmss(t)}｜相似度 ${score.toFixed(2)}`;renderScore(t);}
-function activeIndex(t){return song.segments.findIndex(s=>t>=s.start&&t<s.end);}
-function renderScore(t){$('detectedTime').textContent=mmss(t);const idx=activeIndex(t),s=song.segments[idx];if(!s){$('activeRange').textContent='目前段落：尚未設定此時間的譜面';$('activeTitle').textContent='尚無對應段落';$('activeCue').textContent='';$('scoreImg').classList.add('hidden');$('scoreEmpty').classList.remove('hidden');$('playhead').classList.add('hidden');$('preview').style.display='none';return;}
- $('activeRange').textContent=`目前段落：${mmss(s.start)} – ${mmss(s.end)}`;$('activeTitle').textContent=s.name;$('activeCue').textContent=s.cue||'';if(s.image){$('scoreImg').src=s.image;$('scoreImg').classList.remove('hidden');$('scoreEmpty').classList.add('hidden');}else{$('scoreImg').classList.add('hidden');$('scoreEmpty').classList.remove('hidden');$('scoreEmpty').textContent='此段落使用文字節奏提示';}
- $('playhead').classList.remove('hidden');$('playhead').style.left=(Math.max(0,Math.min(1,(t-s.start)/(s.end-s.start)))*100)+'%';
- const next=song.segments.filter(x=>x.start>=s.end).sort((a,b)=>a.start-b.start)[0],remaining=s.end-t;if(next&&remaining<=3&&remaining>=0){$('preview').style.display='block';$('previewName').textContent=next.name;$('previewCount').textContent=Math.ceil(remaining);if(next.image){$('previewImg').src=next.image;$('previewImg').style.display='block';}else $('previewImg').style.display='none';}else $('preview').style.display='none';
+function fftPower(input){
+  const n=input.length,re=new Float32Array(input),im=new Float32Array(n);
+  let j=0;
+  for(let i=1;i<n;i++){
+    let bit=n>>1;
+    for(;j&bit;bit>>=1)j^=bit;
+    j^=bit;
+    if(i<j){const t=re[i];re[i]=re[j];re[j]=t;}
+  }
+  for(let len=2;len<=n;len<<=1){
+    const half=len>>1,ang=-2*Math.PI/len,wr0=Math.cos(ang),wi0=Math.sin(ang);
+    for(let i=0;i<n;i+=len){
+      let wr=1,wi=0;
+      for(let k=0;k<half;k++){
+        const i1=i+k,i2=i1+half;
+        const vr=re[i2]*wr-im[i2]*wi,vi=re[i2]*wi+im[i2]*wr;
+        re[i2]=re[i1]-vr;im[i2]=im[i1]-vi;
+        re[i1]+=vr;im[i1]+=vi;
+        const nr=wr*wr0-wi*wi0;wi=wr*wi0+wi*wr0;wr=nr;
+      }
+    }
+  }
+  const p=new Float32Array(n/2);
+  for(let k=1;k<n/2;k++)p[k]=re[k]*re[k]+im[k]*im[k];
+  return p;
 }
-(async()=>{try{db=await openDB();await refreshSongs();show('homeView');}catch(e){console.error(e);$('songList').innerHTML='<div class="panel">無法開啟 IndexedDB。請確認 Safari 未使用私密瀏覽，並允許網站儲存資料。</div>';}})();
+
+// Boxcar-averaged downsampling to exact TARGET_SR (11025 Hz) so 44.1kHz MP3 and 48kHz mic match accurately.
+function resampleMono(samples,srcSr,targetSr=TARGET_SR){
+  if(!samples.length)return new Float32Array(0);
+  if(Math.abs(srcSr-targetSr)<1)return samples;
+  const ratio=srcSr/targetSr;
+  const outLen=Math.max(1,Math.floor(samples.length/ratio));
+  const out=new Float32Array(outLen);
+  for(let i=0;i<outLen;i++){
+    const start=i*ratio,end=Math.min(samples.length,start+ratio);
+    const sIdx=Math.floor(start),eIdx=Math.ceil(end);
+    let sum=0,weight=0;
+    for(let k=sIdx;k<eIdx;k++){
+      const w=Math.min(end,k+1)-Math.max(start,k);
+      if(w>0){sum+=samples[k]*w;weight+=w;}
+    }
+    out[i]=weight>0?sum/weight:0;
+  }
+  return out;
+}
+
+// Gain-invariant v2 fingerprint covering 180-4800 Hz across 24 log-spaced bands.
+function featureV2(mono11k){
+  const hop=Math.floor(TARGET_SR*0.08);
+  const acc=new Float32Array(BANDS);
+  const bandAvg=new Float32Array(BANDS);
+  let frames=0;
+  const x=new Float32Array(FFT_N);
+  for(let off=0;off+FFT_N<=mono11k.length;off+=hop){
+    let sq=0;
+    for(let i=0;i<FFT_N;i++){
+      const s=mono11k[off+i];
+      sq+=s*s;
+      x[i]=s*hannWin[i];
+    }
+    if(Math.sqrt(sq/FFT_N)<1e-4)continue;
+    const p=fftPower(x);
+    let totalBand=0;
+    for(let b=0;b<BANDS;b++){
+      const [lo,hi]=bandBins[b];
+      let sum=0;
+      for(let k=lo;k<hi;k++)sum+=p[k];
+      const avg=sum/(hi-lo);
+      bandAvg[b]=avg;
+      totalBand+=avg;
+    }
+    const meanBand=totalBand/BANDS;
+    if(meanBand<=1e-12)continue;
+    for(let b=0;b<BANDS;b++){
+      acc[b]+=Math.log(0.01+bandAvg[b]/meanBand);
+    }
+    frames++;
+  }
+  if(!frames)return new Array(BANDS).fill(0);
+  let mean=0;
+  for(let b=0;b<BANDS;b++){acc[b]/=frames;mean+=acc[b];}
+  mean/=BANDS;
+  let normSq=0;
+  for(let b=0;b<BANDS;b++){const d=acc[b]-mean;normSq+=d*d;}
+  const norm=Math.sqrt(normSq);
+  if(norm<1e-6)return new Array(BANDS).fill(0);
+  const vec=new Array(BANDS);
+  for(let b=0;b<BANDS;b++)vec[b]=(acc[b]-mean)/norm;
+  return vec;
+}
+
+// Kept solely so pre-existing v1 songs in IndexedDB remain usable until upgraded.
+function featureV1(samples,sr){
+  const n=1024,stride=Math.max(1,Math.floor(sr/11025)),bands=24,acc=new Float32Array(bands);
+  let frames=0;
+  for(let off=0;off+n*stride<samples.length;off+=Math.max(1024,Math.floor(sr*0.10))){
+    const x=new Float32Array(n);
+    for(let i=0;i<n;i++)x[i]=samples[off+i*stride]*hannWin[i];
+    const p=fftPower(x);
+    for(let b=0;b<bands;b++){
+      const lo=Math.max(1,Math.floor(Math.pow(2,b/bands)*n/4)),hi=Math.max(lo+1,Math.floor(Math.pow(2,(b+1)/bands)*n/4));
+      let sum=0;for(let k=lo;k<Math.min(hi,n/2);k++)sum+=p[k];
+      acc[b]+=Math.log1p(sum);
+    }
+    frames++;
+  }
+  if(frames)for(let i=0;i<bands;i++)acc[i]/=frames;
+  let mean=0;for(let i=0;i<bands;i++)mean+=acc[i];mean/=bands;
+  let sq=0;for(let i=0;i<bands;i++)sq+=(acc[i]-mean)**2;
+  const norm=Math.sqrt(sq)||1;
+  return Array.from(acc,x=>(x-mean)/norm);
+}
+
+function cosine(a,b){
+  if(!a||!b||a.length!==b.length)return 0;
+  let v=0;for(let i=0;i<a.length;i++)v+=a[i]*b[i];
+  return v;
+}
+
+function decodeAudioCompat(ctx,ab){
+  return new Promise((res,rej)=>{
+    let settled=false;
+    const ok=v=>{if(!settled){settled=true;res(v);}};
+    const fail=e=>{if(!settled){settled=true;rej(e);}};
+    try{
+      const p=ctx.decodeAudioData(ab,ok,fail);
+      if(p&&typeof p.then==='function')p.then(ok,fail);
+    }catch(e){fail(e);}
+  });
+}
+
+async function buildFingerprints(file,ctx){
+  const ab=await file.arrayBuffer();
+  $('analysisStatus').textContent='正在解碼音檔…';
+  const audio=await decodeAudioCompat(ctx,ab.slice(0));
+  const rate=audio.sampleRate,ch=audio.numberOfChannels,len=audio.length,duration=audio.duration;
+
+  // Downsample channel-by-channel to TARGET_SR immediately to cut tablet RAM usage ~4x.
+  const ratio=rate/TARGET_SR;
+  const outLen=Math.max(1,Math.floor(len/ratio));
+  const mono11k=new Float32Array(outLen);
+  for(let c=0;c<ch;c++){
+    const ds=resampleMono(audio.getChannelData(c),rate,TARGET_SR);
+    const lim=Math.min(outLen,ds.length);
+    for(let i=0;i<lim;i++)mono11k[i]+=ds[i]/ch;
+    if(c===0)$('analysisStatus').textContent=`正在轉換音訊（取樣率 ${rate} → ${TARGET_SR} Hz）…`;
+    await new Promise(r=>setTimeout(r,0));
+  }
+
+  const count=Math.max(1,Math.ceil(duration));
+  const fps=[];
+  for(let sec=0;sec<count;sec++){
+    const a=Math.floor(sec*TARGET_SR);
+    const b=Math.min(mono11k.length,Math.floor((sec+1)*TARGET_SR));
+    fps.push(featureV2(mono11k.subarray(a,b)));
+    const pct=Math.round((sec+1)/count*100);
+    $('analysisProgress').style.width=pct+'%';
+    $('analysisStatus').textContent=`正在分析聲紋：${sec+1} / ${count} 秒（${pct}%）`;
+    if(sec%4===0)await new Promise(r=>setTimeout(r,0));
+  }
+  return {fps,duration};
+}
+
+$('createSong').onclick=async()=>{
+  const isUpgrade=Boolean(upgradingSongId);
+  const name=$('newName').value.trim();
+  const file=$('newAudio').files[0];
+  if(!name)return alert('請輸入歌名。');
+  if(!file)return alert('請匯入音檔（MP3 / M4A / WAV / AAC）。');
+  if(!/\.(mp3|m4a|wav|aac|flac|ogg|mp4)$/i.test(file.name)&&!(file.type||'').startsWith('audio/')){
+    return alert('請選擇有效的音檔格式（MP3 / M4A / WAV / AAC）。');
+  }
+  const AC=window.AudioContext||window.webkitAudioContext;
+  if(!AC)return alert('此瀏覽器不支援 Web Audio API。');
+  const ctx=new AC();
+  $('createSong').disabled=true;
+  try{
+    $('analysisStatus').textContent='正在讀取音檔…';
+    const result=await buildFingerprints(file,ctx);
+    if(isUpgrade&&song&&song.id===upgradingSongId){
+      song.fingerprints=result.fps;
+      song.duration=result.duration;
+      song.fpVersion=FP_VERSION;
+      song.updated=Date.now();
+      await putSong(song);
+      upgradingSongId=null;
+      await refreshSongs();
+      openSong(song.id);
+    }else{
+      const fresh={
+        id:uid(),
+        name,
+        duration:result.duration,
+        fingerprints:result.fps,
+        fpVersion:FP_VERSION,
+        segments:[],
+        updated:Date.now(),
+        version:2
+      };
+      song=fresh;
+      await putSong(fresh);
+      await refreshSongs();
+      openSong(fresh.id);
+    }
+  }catch(e){
+    console.error(e);
+    alert('聲紋分析失敗：'+(e.message||e)+'。請確認音檔格式（建議 MP3 / M4A）及平板可用記憶體。');
+    $('analysisStatus').textContent='分析失敗，請再試一次。';
+  }finally{
+    $('createSong').disabled=false;
+    ctx.close().catch(()=>{});
+  }
+};
+
+// Song detail view
+function resetPlaybackUI(){
+  lastMatch=null;lastMatchAt=0;rewindCandidate=null;rewindSince=0;
+  currentTime=0;displayTime=0;confidence=0;matchBusy=false;forceGlobalSearch=false;
+  micLevel=0;lastShownSegKey=null;lastShownPreviewId=null;lastActiveCardId=null;
+  $('detectedTime').textContent='00:00';
+  $('stageTime').textContent='00:00';
+  $('scrubCur').textContent='00:00';
+  $('scrubRange').value='0';
+  $('micMeter').style.width='0%';
+  $('activeRange').textContent='目前段落：尚未定位';
+  $('activeTitle').textContent='等待聲紋定位';
+  $('activeCue').textContent='';
+  $('scoreImg').classList.add('hidden');
+  $('scoreImg').removeAttribute('src');
+  $('scoreEmpty').classList.remove('hidden');
+  $('scoreEmpty').innerHTML='🎼<br>偵測到音樂後，對應鼓譜會顯示在這裡<br><span class="small">（也可拖曳下方時間軸手動預覽譜面）</span>';
+  $('playhead').classList.add('hidden');
+  $('preview').style.display='none';
+}
+
+function openSong(id){
+  const found=songs.find(s=>s.id===id);
+  if(!found)return;
+  stopListening();
+  song=found;
+  const dur=Math.max(1,song.duration||song.fingerprints?.length||60);
+  $('songTitleDisplay').textContent=song.name;
+  const isV2=(song.fpVersion||1)>=FP_VERSION;
+  $('fpBadge').textContent=isV2?'聲紋 v2':'舊版 v1';
+  $('fpBadge').className='badge '+(isV2?'v2':'v1');
+  $('legacyBanner').classList.toggle('hidden',isV2);
+  $('scrubRange').max=String(Math.ceil(dur));
+  $('scrubTotal').textContent=mmss(dur);
+
+  clearForm();
+  clearInsertForm();
+  resetPlaybackUI();
+  renderSegments();
+  show('detailView');
+  $('matchInfo').textContent=`聲紋庫：${(song.fingerprints||[]).length} 秒｜歌曲長度 ${mmss(dur)}${isV2?'':'（建議升級至 v2 提升準確度）'}`;
+}
+
+$('editSongName').onclick=async()=>{
+  if(!song)return;
+  const n=prompt('修改歌名',song.name);
+  if(n&&n.trim()){
+    song.name=n.trim();
+    song.updated=Date.now();
+    $('songTitleDisplay').textContent=song.name;
+    await putSong(song);
+    await refreshSongs();
+  }
+};
+$('deleteSong').onclick=async()=>{
+  if(!song)return;
+  if(!confirm(`確定刪除「${song.name}」及其所有聲紋、段落和譜圖？`))return;
+  stopListening();
+  await deleteSongDB(song.id);
+  song=null;
+  await refreshSongs();
+  show('homeView');
+};
+
+// Image resizing / compression (keeps IndexedDB small and prevents iPad Safari OOM)
+function compressImage(file){
+  return new Promise((res,rej)=>{
+    const url=URL.createObjectURL(file);
+    const img=new Image();
+    img.onload=()=>{
+      try{
+        let {naturalWidth:w,naturalHeight:h}=img;
+        const scale=Math.min(1,MAX_IMG_DIM/Math.max(w,h,1));
+        const tw=Math.max(1,Math.round(w*scale));
+        const th=Math.max(1,Math.round(h*scale));
+        // Keep small already-optimized images untouched if not oversized.
+        if(scale===1&&file.size<220*1024&&/^image\/(jpeg|png|webp)$/i.test(file.type)){
+          const fr=new FileReader();
+          fr.onload=()=>{URL.revokeObjectURL(url);res({dataUrl:fr.result,info:`${w}×${h} · ${Math.round(file.size/1024)} KB`});};
+          fr.onerror=e=>{URL.revokeObjectURL(url);rej(e);};
+          fr.readAsDataURL(file);
+          return;
+        }
+        const canvas=document.createElement('canvas');
+        canvas.width=tw;canvas.height=th;
+        const c=canvas.getContext('2d');
+        // White background avoids transparent PNG drum charts turning black on JPEG export.
+        c.fillStyle='#ffffff';
+        c.fillRect(0,0,tw,th);
+        c.drawImage(img,0,0,tw,th);
+        const dataUrl=canvas.toDataURL('image/jpeg',IMG_QUALITY);
+        URL.revokeObjectURL(url);
+        const kb=Math.round((dataUrl.length*0.75)/1024);
+        res({dataUrl,info:`已最佳化 ${tw}×${th} · 約 ${kb} KB`});
+      }catch(e){URL.revokeObjectURL(url);rej(e);}
+    };
+    img.onerror=e=>{URL.revokeObjectURL(url);rej(e);};
+    img.src=url;
+  });
+}
+
+function updateThumb(prefix,dataUrl,infoText){
+  const box=$(prefix+'Preview'),im=$(prefix+'Img'),info=$(prefix+'Info');
+  if(dataUrl){
+    im.src=dataUrl;
+    info.textContent=infoText||'已載入圖片';
+    box.classList.remove('hidden');
+  }else{
+    im.removeAttribute('src');
+    box.classList.add('hidden');
+  }
+}
+
+function clearForm(){
+  editingId=null;formImage='';imageBusy=false;
+  $('segFormTitle').textContent='段落設定';
+  $('saveSegment').disabled=false;
+  $('saveSegment').textContent='儲存段落';
+  $('segName').value='';
+  $('segStart').value='';
+  $('segEnd').value='';
+  $('segCue').value='';
+  $('segPhoto').value='';
+  updateThumb('segPhoto','','');
+  setStatus($('segFormStatus'),'');
+}
+function clearInsertForm(){
+  insertImage='';insertImageBusy=false;
+  $('insertReplace').disabled=false;
+  $('insName').value='';
+  $('insStart').value='';
+  $('insEnd').value='';
+  $('insCue').value='';
+  $('insPhoto').value='';
+  updateThumb('insPhoto','','');
+  setStatus($('insertStatus'),'');
+}
+
+$('clearSegForm').onclick=clearForm;
+$('segPhotoClear').onclick=()=>{formImage='';$('segPhoto').value='';updateThumb('segPhoto','','');};
+$('insPhotoClear').onclick=()=>{insertImage='';$('insPhoto').value='';updateThumb('insPhoto','','');};
+
+$('segPhoto').onchange=async e=>{
+  const f=e.target.files[0];if(!f)return;
+  imageBusy=true;$('saveSegment').disabled=true;
+  setStatus($('segFormStatus'),'正在最佳化鼓譜圖片…');
+  try{
+    const {dataUrl,info}=await compressImage(f);
+    formImage=dataUrl;
+    updateThumb('segPhoto',dataUrl,info);
+    setStatus($('segFormStatus'),'圖片已就緒：'+info,'ok');
+  }catch(err){
+    console.error(err);
+    setStatus($('segFormStatus'),'圖片讀取失敗，請改選 JPG / PNG 圖片。','err');
+  }finally{
+    imageBusy=false;$('saveSegment').disabled=false;
+  }
+};
+$('insPhoto').onchange=async e=>{
+  const f=e.target.files[0];if(!f)return;
+  insertImageBusy=true;$('insertReplace').disabled=true;
+  setStatus($('insertStatus'),'正在最佳化圖片…');
+  try{
+    const {dataUrl,info}=await compressImage(f);
+    insertImage=dataUrl;
+    updateThumb('insPhoto',dataUrl,info);
+    setStatus($('insertStatus'),'圖片已就緒：'+info,'ok');
+  }catch(err){
+    console.error(err);
+    setStatus($('insertStatus'),'圖片讀取失敗，請改選 JPG / PNG 圖片。','err');
+  }finally{
+    insertImageBusy=false;$('insertReplace').disabled=false;
+  }
+};
+
+$('saveSegment').onclick=async()=>{
+  if(!song||imageBusy)return;
+  const name=$('segName').value.trim();
+  const a=parseTime($('segStart').value),b=parseTime($('segEnd').value);
+  const cue=$('segCue').value.trim();
+  if(!name)return alert('請輸入段落名稱。');
+  if(a===null||b===null||b<=a)return alert('時間請使用分:秒格式（例如 01:20），且結束時間要大於開始時間。');
+  if(song.duration&&b>song.duration+1)return alert(`段落結束時間超過歌曲長度（${mmss(song.duration)}）。`);
+  if(!formImage&&!cue)return alert('請至少提供鼓譜照片或文字節奏提示。');
+  const seg={id:editingId||uid(),name,start:a,end:b,image:formImage,cue};
+  if(editingId)song.segments=song.segments.map(x=>x.id===editingId?seg:x);
+  else song.segments.push(seg);
+  song.segments.sort((x,y)=>x.start-y.start);
+  song.updated=Date.now();
+  await putSong(song);
+  clearForm();
+  lastShownSegKey=null;lastShownPreviewId=null;
+  renderSegments();
+  renderScore(displayTime,true);
+  setStatus($('segFormStatus'),'段落已儲存。','ok');
+};
+
+function renderSegments(){
+  const list=$('segmentList');
+  if(!song||!song.segments.length){
+    list.innerHTML='<div class="small muted">尚未建立段落。</div>';
+    return;
+  }
+  list.innerHTML=song.segments.map((s,i)=>`
+    <div class="segment${s.id===lastActiveCardId?' is-active':''}" data-seg-id="${escapeHTML(s.id)}">
+      <div class="seg-head">
+        <strong>${i+1}. ${escapeHTML(s.name)}</strong>
+        <span class="small">${mmss(s.start)}–${mmss(s.end)}</span>
+      </div>
+      ${s.cue?`<div class="small" style="margin-top:5px;white-space:pre-wrap">${escapeHTML(s.cue)}</div>`:''}
+      ${s.image?`<img src="${s.image}" alt="${escapeHTML(s.name)} 鼓譜縮圖">`:''}
+      <div class="toolbar" style="margin-top:9px">
+        <button data-preview="${escapeHTML(s.id)}" class="subtle">預覽</button>
+        <button data-edit="${escapeHTML(s.id)}">編輯</button>
+        <button data-remove="${escapeHTML(s.id)}" class="red">刪除</button>
+      </div>
+    </div>
+  `).join('');
+}
+
+$('segmentList').onclick=e=>{
+  if(!song)return;
+  const pv=e.target.closest('[data-preview]');
+  const edit=e.target.closest('[data-edit]');
+  const del=e.target.closest('[data-remove]');
+  if(pv){
+    const s=song.segments.find(x=>x.id===pv.dataset.preview);
+    if(!s)return;
+    currentTime=s.start;displayTime=s.start;
+    $('scrubRange').value=String(s.start);
+    if(listening){lastMatch=s.start;lastMatchAt=performance.now();}
+    renderScore(displayTime,true);
+    $('scorePanel').scrollIntoView({behavior:'smooth',block:'start'});
+  }
+  if(edit){
+    const s=song.segments.find(x=>x.id===edit.dataset.edit);
+    if(!s)return;
+    editingId=s.id;
+    formImage=s.image||'';
+    $('segFormTitle').textContent=`編輯段落：${s.name}`;
+    $('saveSegment').textContent='更新段落';
+    $('segName').value=s.name;
+    $('segStart').value=mmss(s.start);
+    $('segEnd').value=mmss(s.end);
+    $('segCue').value=s.cue||'';
+    $('segPhoto').value='';
+    updateThumb('segPhoto',formImage,formImage?'目前使用已儲存圖片（重選可更換）':'');
+    setStatus($('segFormStatus'),'正在編輯段落；可修改時間、文字或更換/移除圖片。');
+    $('segName').scrollIntoView({behavior:'smooth',block:'center'});
+  }
+  if(del){
+    if(!confirm('確定刪除此段落？'))return;
+    song.segments=song.segments.filter(x=>x.id!==del.dataset.remove);
+    song.updated=Date.now();
+    if(editingId===del.dataset.remove)clearForm();
+    lastShownSegKey=null;lastShownPreviewId=null;
+    putSong(song).then(()=>{renderSegments();renderScore(displayTime,true);});
+  }
+};
+
+$('insertReplace').onclick=async()=>{
+  if(!song||insertImageBusy)return;
+  const a=parseTime($('insStart').value),b=parseTime($('insEnd').value);
+  const name=$('insName').value.trim(),cue=$('insCue').value.trim();
+  if(a===null||b===null||b<=a)return alert('請以分:秒輸入有效的起訖時間（例如 01:20）。');
+  if(song.duration&&b>song.duration+1)return alert(`指定時間超過歌曲長度（${mmss(song.duration)}）。`);
+  if(!name)return alert('請輸入新片段名稱。');
+  if(!insertImage&&!cue)return alert('請提供新片段照片或文字提示。');
+  const replacement={id:uid(),name,start:a,end:b,image:insertImage,cue};
+  const next=[];
+  for(const s of song.segments){
+    if(s.end<=a||s.start>=b){next.push(s);continue;}
+    if(s.start<a)next.push({...s,id:uid(),end:a});
+    if(s.end>b)next.push({...s,id:uid(),start:b});
+  }
+  next.push(replacement);
+  song.segments=next.sort((x,y)=>x.start-y.start);
+  song.updated=Date.now();
+  await putSong(song);
+  clearInsertForm();
+  lastShownSegKey=null;lastShownPreviewId=null;
+  renderSegments();
+  renderScore(displayTime,true);
+  setStatus($('insertStatus'),`已取代 ${mmss(a)}–${mmss(b)}，原片段重疊部分已自動切開保留。`,'ok');
+};
+
+// Manual timeline scrub preview
+$('scrubRange').addEventListener('pointerdown',()=>{manualScrubbing=true;});
+$('scrubRange').addEventListener('touchstart',()=>{manualScrubbing=true;},{passive:true});
+['pointerup','pointercancel','touchend','touchcancel','change'].forEach(ev=>{
+  $('scrubRange').addEventListener(ev,()=>{manualScrubbing=false;},{passive:true});
+});
+$('scrubRange').addEventListener('input',e=>{
+  const t=Number(e.target.value)||0;
+  displayTime=t;currentTime=t;
+  if(listening){lastMatch=t;lastMatchAt=performance.now();}
+  renderScore(t);
+});
+
+// Microphone: high-pass filter + silent destination gain + accurate rolling 2s window
+function setMicDot(mode){
+  const d=$('micDot');
+  d.classList.remove('live','warn');
+  if(mode==='live')d.classList.add('live');
+  else if(mode==='warn')d.classList.add('warn');
+}
+function updateListenButtons(){
+  $('listenBtn').textContent=listening?'Ⅱ 暫停聽音偵測':'🎙️ 開始聽音偵測';
+  $('listenBtn').classList.toggle('listening',listening);
+  $('stageListenBtn').textContent=listening?'Ⅱ 暫停':'🎙️ 開始';
+  $('resyncBtn').classList.toggle('hidden',!listening);
+}
+
+async function getMicStreamCompat(){
+  try{
+    return await navigator.mediaDevices.getUserMedia({
+      audio:{
+        echoCancellation:{ideal:false},
+        noiseSuppression:{ideal:false},
+        autoGainControl:{ideal:false},
+        channelCount:{ideal:1}
+      }
+    });
+  }catch(e){
+    if(e&&e.name==='OverconstrainedError'){
+      return await navigator.mediaDevices.getUserMedia({audio:true});
+    }
+    throw e;
+  }
+}
+
+async function startListening(){
+  if(!song)return;
+  if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){
+    const hint=location.protocol==='https:'||location.hostname==='localhost'
+      ?'此瀏覽器不支援麥克風存取，請改用新版 Safari 或 Chrome。'
+      :'瀏覽器僅允許在 HTTPS 網址開啟麥克風，請使用 GitHub Pages（https://）開啟此頁。';
+    return alert(hint);
+  }
+  if(!song.fingerprints||song.fingerprints.length<2){
+    return alert('這首歌沒有足夠長度的聲紋庫（至少需要 2 秒）。');
+  }
+  const AC=window.AudioContext||window.webkitAudioContext;
+  if(!AC)return alert('此瀏覽器不支援 Web Audio API。');
+
+  // Create & resume synchronously inside the tap gesture for iPadOS Safari.
+  try{
+    audioCtx=new AC();
+    audioCtx.onstatechange=()=>{
+      if(!listening||!audioCtx)return;
+      if(audioCtx.state==='interrupted'||audioCtx.state==='suspended'){
+        setMicDot('warn');
+        $('micStatus').textContent='音訊被系統中斷，嘗試恢復中…';
+        audioCtx.resume().catch(()=>{});
+      }else if(audioCtx.state==='running'){
+        setMicDot('live');
+      }
+    };
+    await audioCtx.resume().catch(()=>{});
+    micStream=await getMicStreamCompat();
+    // Resume again after permission prompt in case iPadOS suspended the context.
+    if(audioCtx.state!=='running')await audioCtx.resume();
+
+    sourceNode=audioCtx.createMediaStreamSource(micStream);
+    filterNode=audioCtx.createBiquadFilter();
+    filterNode.type='highpass';
+    filterNode.frequency.value=180;
+    filterNode.Q.value=0.707;
+
+    processor=audioCtx.createScriptProcessor(4096,1,1);
+    silentGain=audioCtx.createGain();
+    silentGain.gain.value=0;
+
+    buffer=[];bufferSamples=0;
+    const maxSamples=Math.ceil(audioCtx.sampleRate*2.4);
+    processor.onaudioprocess=e=>{
+      const out=e.outputBuffer.getChannelData(0);
+      out.fill(0);
+      if(!listening)return;
+      const data=e.inputBuffer.getChannelData(0);
+      let sq=0;
+      const copy=new Float32Array(data.length);
+      for(let i=0;i<data.length;i++){const v=data[i];copy[i]=v;sq+=v*v;}
+      micLevel=Math.max(micLevel*0.7,Math.min(1,Math.sqrt(sq/data.length)*6));
+      buffer.push(copy);
+      bufferSamples+=copy.length;
+      while(bufferSamples>maxSamples&&buffer.length>1){
+        bufferSamples-=buffer.shift().length;
+      }
+    };
+
+    sourceNode.connect(filterNode);
+    filterNode.connect(processor);
+    processor.connect(silentGain);
+    silentGain.connect(audioCtx.destination);
+
+    listening=true;
+    updateListenButtons();
+    setMicDot('live');
+    $('micStatus').textContent='正在聽取外部音樂…';
+    $('matchInfo').textContent='麥克風已啟動；每 2 秒比對一次聲紋。請讓平板聽清楚外部音響。';
+    requestWakeLock();
+
+    lastTick=performance.now();
+    raf=requestAnimationFrame(animate);
+    sampleTimer=setInterval(analyseMic,1800);
+  }catch(e){
+    console.error(e);
+    stopListening();
+    let msg=e&&e.message?e.message:String(e);
+    if(e&&e.name==='NotAllowedError')msg='麥克風權限被拒絕，請至「設定 → Safari → 麥克風」或網址列權限中允許存取。';
+    else if(e&&e.name==='NotFoundError')msg='找不到可用的麥克風裝置。';
+    alert('無法啟動麥克風：'+msg);
+  }
+}
+
+function stopListening(){
+  listening=false;
+  clearInterval(sampleTimer);sampleTimer=null;
+  cancelAnimationFrame(raf);raf=0;
+  if(processor){processor.onaudioprocess=null;try{processor.disconnect();}catch{}}
+  try{sourceNode?.disconnect();filterNode?.disconnect();silentGain?.disconnect();}catch{}
+  if(micStream)micStream.getTracks().forEach(t=>t.stop());
+  if(audioCtx)audioCtx.close().catch(()=>{});
+  audioCtx=null;micStream=null;sourceNode=null;filterNode=null;processor=null;silentGain=null;
+  buffer=[];bufferSamples=0;micLevel=0;
+  $('micMeter').style.width='0%';
+  updateListenButtons();
+  setMicDot('');
+  $('micStatus').textContent='聽音偵測已暫停';
+  if(!stageMode)releaseWakeLock();
+}
+
+$('listenBtn').onclick=()=>listening?stopListening():startListening();
+$('resyncBtn').onclick=()=>{
+  forceGlobalSearch=true;
+  rewindCandidate=null;
+  $('micStatus').textContent='正在全曲重新搜尋定位…';
+  analyseMic();
+};
+
+function animate(now){
+  if(!listening)return;
+  const dt=Math.min(0.1,(now-lastTick)/1000);
+  lastTick=now;
+  $('micMeter').style.width=Math.round(micLevel*100)+'%';
+  micLevel*=0.94;
+  if(lastMatch!==null&&!manualScrubbing&&song){
+    const dur=song.duration||song.fingerprints.length||0;
+    currentTime=Math.min(dur,lastMatch+(now-lastMatchAt)/1000);
+    const diff=currentTime-displayTime;
+    if(Math.abs(diff)>4)displayTime=currentTime;
+    else displayTime+=diff*Math.min(1,dt*8);
+    $('scrubRange').value=String(displayTime);
+    renderScore(displayTime);
+  }
+  raf=requestAnimationFrame(animate);
+}
+
+function latestMicWindow(){
+  if(!audioCtx)return null;
+  const sr=audioCtx.sampleRate;
+  const need=Math.floor(sr*WINDOW_SEC);
+  if(bufferSamples<Math.floor(sr*1.75))return null;
+  const flat=new Float32Array(bufferSamples);
+  let p=0;
+  for(const chunk of buffer){flat.set(chunk,p);p+=chunk.length;}
+  const take=Math.min(flat.length,need);
+  const start=flat.length-take;
+  return {samples:flat.subarray(start),sr,windowSec:take/sr};
+}
+
+function getMicFrames(samples,sr,isV2){
+  const half=Math.floor(samples.length/2);
+  if(isV2){
+    const mono=resampleMono(samples,sr,TARGET_SR);
+    const mHalf=Math.floor(mono.length/2);
+    if(mHalf<TARGET_SR*0.65)return null;
+    return [featureV2(mono.subarray(0,mHalf)),featureV2(mono.subarray(mHalf))];
+  }
+  if(half<sr*0.65)return null;
+  return [featureV1(samples.subarray(0,half),sr),featureV1(samples.subarray(half),sr)];
+}
+
+async function analyseMic(){
+  if(!listening||matchBusy||!song)return;
+  const win=latestMicWindow();
+  if(!win)return;
+  const captureAt=performance.now();
+  const isV2=(song.fpVersion||1)>=FP_VERSION;
+  matchBusy=true;
+  try{
+    const frames=getMicFrames(win.samples,win.sr,isV2);
+    if(!frames)return;
+    const fps=song.fingerprints,n=fps.length;
+    if(n<2)return;
+
+    // frames[0] covers [now - windowSec, now - windowSec/2], frames[1] covers [now - windowSec/2, now].
+    const estNow=lastMatch===null?null:lastMatch+(captureAt-lastMatchAt)/1000;
+    const expectedStart=estNow===null?null:estNow-win.windowSec;
+    let best={score:-2,time:0};
+    const evaluate=(lo,hi)=>{
+      const a=Math.max(0,Math.floor(lo)),b=Math.min(n-1,Math.ceil(hi));
+      for(let t=a;t<b;t++){
+        const score=(cosine(frames[0],fps[t])+cosine(frames[1],fps[t+1]))/2;
+        if(score>best.score)best={score,time:t};
+      }
+    };
+    if(expectedStart===null||forceGlobalSearch){
+      evaluate(0,n-1);
+      forceGlobalSearch=false;
+    }else{
+      evaluate(expectedStart-8,expectedStart+8);
+      if(best.score<0.62)evaluate(0,n-1);
+    }
+
+    confidence=best.score;
+    const threshold=isV2?0.50:0.48;
+    const matchEnd=Math.min(song.duration||n,best.time+win.windowSec);
+
+    if(best.score>=threshold){
+      const jumpFar=expectedStart!==null&&Math.abs(best.time-expectedStart)>5;
+      if(jumpFar){
+        if(rewindCandidate!==null&&Math.abs(rewindCandidate-best.time)<=3){
+          if(captureAt-rewindSince>=1500){
+            lockMatch(matchEnd,best.score,captureAt,best.time<expectedStart?'rewind':'jump');
+            rewindCandidate=null;
+          }
+        }else{
+          rewindCandidate=best.time;
+          rewindSince=captureAt;
+          setMicDot('warn');
+          $('micStatus').textContent=best.time<expectedStart?'偵測到可能倒帶，確認中…':'偵測到段落跳轉，確認中…';
+        }
+      }else{
+        rewindCandidate=null;
+        lockMatch(matchEnd,best.score,captureAt,'track');
+      }
+    }else{
+      setMicDot('warn');
+      $('micStatus').textContent='正在聽音：訊號不足或環境較吵，持續比對…';
+    }
+    $('matchInfo').textContent=`最近比對相似度：${Math.max(0,best.score).toFixed(2)}（門檻 ${threshold.toFixed(2)}）｜${isV2?'聲紋 v2':'舊版 v1'}｜每 1.8 秒更新`;
+  }catch(e){
+    console.error(e);
+    setMicDot('warn');
+    $('micStatus').textContent='音訊分析遇到問題，仍在嘗試…';
+  }finally{
+    matchBusy=false;
+  }
+}
+
+function lockMatch(tNow,score,captureAt,mode){
+  lastMatch=tNow;
+  lastMatchAt=captureAt;
+  currentTime=tNow;
+  if(mode==='rewind'||mode==='jump'||Math.abs(displayTime-tNow)>4)displayTime=tNow;
+  setMicDot('live');
+  $('micStatus').textContent=mode==='rewind'?'已偵測倒帶，跳回重練位置':mode==='jump'?'已切換至新進度':'已定位音樂進度';
+  $('matchInfo').textContent=`目前位置 ${mmss(tNow)}｜相似度 ${score.toFixed(2)}`;
+  renderScore(displayTime);
+}
+
+// Rendering (caches active segment & preview IDs so img.src is NOT reassigned at 60fps!)
+function activeIndex(t){
+  if(!song||!song.segments)return -1;
+  return song.segments.findIndex(s=>t>=s.start&&t<s.end);
+}
+
+function updatePlayheadBounds(t){
+  const ph=$('playhead');
+  if(!song)return ph.classList.add('hidden');
+  const idx=activeIndex(t),s=song.segments[idx];
+  if(!s)return ph.classList.add('hidden');
+  const frac=Math.max(0,Math.min(1,(t-s.start)/(s.end-s.start)));
+  const img=$('scoreImg'),stage=$('scoreStage');
+  ph.classList.remove('hidden');
+  if(!img.classList.contains('hidden')&&img.naturalWidth>0&&img.naturalHeight>0){
+    const sw=stage.clientWidth,sh=stage.clientHeight;
+    const iw=img.naturalWidth,ih=img.naturalHeight;
+    const scale=Math.min(sw/iw,sh/ih);
+    const rw=iw*scale,rh=ih*scale;
+    const left=(sw-rw)/2,top=(sh-rh)/2;
+    ph.style.top=top+'px';
+    ph.style.height=rh+'px';
+    ph.style.left=(left+rw*frac)+'px';
+  }else{
+    ph.style.top='0px';
+    ph.style.height='100%';
+    ph.style.left=(frac*100)+'%';
+  }
+}
+
+$('scoreImg').addEventListener('load',()=>updatePlayheadBounds(displayTime));
+window.addEventListener('resize',()=>updatePlayheadBounds(displayTime));
+
+function renderScore(t,force=false){
+  const ts=mmss(t);
+  $('detectedTime').textContent=ts;
+  $('stageTime').textContent=ts;
+  $('scrubCur').textContent=ts;
+  if(!song)return;
+
+  const idx=activeIndex(t),s=song.segments[idx];
+  const activeId=s?s.id:null;
+  if(activeId!==lastActiveCardId){
+    const cards=$('segmentList').querySelectorAll('.segment[data-seg-id]');
+    for(const card of cards){
+      card.classList.toggle('is-active',activeId!==null&&card.dataset.segId===activeId);
+    }
+    lastActiveCardId=activeId;
+  }
+
+  const segKey=s?`${s.id}|${s.start}|${s.end}|${s.name}|${s.cue}|${s.image?s.image.length+':'+s.image.slice(-16):'0'}`:'NONE';
+  if(force||segKey!==lastShownSegKey){
+    lastShownSegKey=segKey;
+    if(!s){
+      $('activeRange').textContent='目前段落：尚未設定此時間的譜面';
+      $('activeTitle').textContent='尚無對應段落';
+      $('activeCue').textContent='';
+      $('scoreImg').classList.add('hidden');
+      $('scoreImg').removeAttribute('src');
+      $('scoreEmpty').classList.remove('hidden');
+      $('scoreEmpty').innerHTML='🎼<br>偵測到音樂後，對應鼓譜會顯示在這裡<br><span class="small">（也可拖曳下方時間軸手動預覽譜面）</span>';
+    }else{
+      $('activeRange').textContent=`目前段落：${mmss(s.start)} – ${mmss(s.end)}`;
+      $('activeTitle').textContent=s.name;
+      $('activeCue').textContent=s.cue||'';
+      if(s.image){
+        if($('scoreImg').getAttribute('src')!==s.image)$('scoreImg').src=s.image;
+        $('scoreImg').classList.remove('hidden');
+        $('scoreEmpty').classList.add('hidden');
+      }else{
+        $('scoreImg').classList.add('hidden');
+        $('scoreImg').removeAttribute('src');
+        $('scoreEmpty').classList.remove('hidden');
+        $('scoreEmpty').textContent='此段落使用文字節奏提示';
+      }
+    }
+  }
+
+  if(!s){
+    $('playhead').classList.add('hidden');
+    $('preview').style.display='none';
+    if(document.body.classList.contains('has-preview')){
+      document.body.classList.remove('has-preview');
+      updatePlayheadBounds(t);
+    }
+    lastShownPreviewId=null;
+    return;
+  }
+
+  const next=song.segments.filter(x=>x.start>=s.end).sort((a,b)=>a.start-b.start)[0];
+  const remaining=s.end-t;
+  const showPreview=Boolean(next&&remaining<=3&&remaining>=0);
+  const prevHasPreview=document.body.classList.contains('has-preview');
+  document.body.classList.toggle('has-preview',showPreview);
+
+  if(showPreview){
+    $('preview').style.display='block';
+    $('previewCount').textContent=Math.max(1,Math.ceil(remaining));
+    if(next.id!==lastShownPreviewId||force){
+      lastShownPreviewId=next.id;
+      $('previewName').textContent=next.name;
+      if(next.image){
+        $('previewImg').src=next.image;
+        $('previewImg').style.display='block';
+      }else{
+        $('previewImg').removeAttribute('src');
+        $('previewImg').style.display='none';
+      }
+    }
+  }else{
+    $('preview').style.display='none';
+    lastShownPreviewId=null;
+  }
+
+  updatePlayheadBounds(t);
+  if(prevHasPreview!==showPreview&&stageMode){
+    requestAnimationFrame(()=>updatePlayheadBounds(displayTime));
+  }
+}
+
+// Init
+(async()=>{
+  try{
+    db=await openDB();
+    await refreshSongs();
+    show('homeView');
+  }catch(e){
+    console.error(e);
+    $('songList').innerHTML='<div class="panel notice err">無法開啟本機資料庫（IndexedDB）。請確認平板瀏覽器未使用私密瀏覽模式，並允許網站儲存資料。</div>';
+  }
+})();
 })();
 </script>
 </body>
