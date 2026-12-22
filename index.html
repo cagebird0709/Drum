@@ -185,8 +185,16 @@ body.stage-open.has-preview .score-panel.stage{
     <h2 id="createHeading">新增練習歌曲</h2>
     <label for="newName">歌名</label>
     <input id="newName" placeholder="例如：練習曲 01" autocomplete="off">
-    <label for="newAudio">匯入該首歌的音檔（MP3 / M4A / WAV / AAC，只用來建立聲紋，不會播放）</label>
+    <label for="newAudio">匯入該首歌的音檔（MP3 / M4A / WAV / AAC / MP4，只用來建立聲紋，不會播放）</label>
     <input id="newAudio" type="file" accept="audio/*,.mp3,.m4a,.wav,.aac,.flac,.ogg,.mp4">
+    <input id="newAudioAny" type="file" class="hidden">
+    <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:8px">
+      <button id="pickAudioAnyBtn" type="button" class="subtle">📂 音檔變灰選不到？改用「所有檔案」選取</button>
+    </div>
+    <div id="selectedAudioInfo" class="small" style="margin-top:8px"></div>
+    <div class="notice" style="margin-top:10px">
+      iPad 小提醒：如果看到藍色 Safari 圖示、結尾是 <code>.download</code> 的檔案，代表<strong>還在下載中或下載失敗</strong>，無法匯入。請先點 Safari 右上角的下載箭頭確認下載完成，再回來選取。
+    </div>
     <div class="small" style="margin-top:7px">建議使用完整、未剪輯的音檔。聲紋分析完成後，原始音檔不會存進歌曲資料，節省平板空間。</div>
     <div class="toolbar" style="margin-top:15px">
       <button id="cancelCreate">取消</button>
@@ -361,7 +369,7 @@ const TARGET_SR=11025,FFT_N=1024,BANDS=24,F_MIN=180,F_MAX=4800,FP_VERSION=2;
 const WINDOW_SEC=2,MAX_IMG_DIM=1600,IMG_QUALITY=0.84;
 
 let db=null,songs=[],song=null,editingId=null,formImage='',insertImage='';
-let upgradingSongId=null,imageBusy=false,insertImageBusy=false;
+let upgradingSongId=null,selectedAudioFile=null,imageBusy=false,insertImageBusy=false;
 let audioCtx=null,micStream=null,sourceNode=null,filterNode=null,processor=null,silentGain=null;
 let listening=false,buffer=[],bufferSamples=0,sampleTimer=null;
 let lastMatch=null,lastMatchAt=0,rewindCandidate=null,rewindSince=0;
@@ -503,12 +511,15 @@ async function refreshSongs(){
 }
 function openCreateView(upgradeTarget=null){
   upgradingSongId=upgradeTarget?upgradeTarget.id:null;
+  selectedAudioFile=null;
   $('createHeading').textContent=upgradeTarget?`升級聲紋：${upgradeTarget.name}`:'新增練習歌曲';
   $('createSong').textContent=upgradeTarget?'重新分析並升級為 v2 聲紋':'建立歌曲並分析聲紋';
   $('newName').value=upgradeTarget?upgradeTarget.name:'';
   $('newName').disabled=Boolean(upgradeTarget);
   $('newAudio').value='';
-  $('analysisStatus').textContent='';
+  $('newAudioAny').value='';
+  setStatus($('selectedAudioInfo'),'');
+  setStatus($('analysisStatus'),'');
   $('analysisProgress').style.width='0%';
   show('createView');
 }
@@ -702,21 +713,58 @@ async function buildFingerprints(file,ctx){
   return {fps,duration};
 }
 
+function validateAudioSelection(file){
+  if(!file)return {ok:false,msg:'請先匯入音檔（MP3 / M4A / WAV / AAC）。'};
+  const name=file.name||'';
+  if(/\.download$/i.test(name)){
+    return {ok:false,msg:'這個檔案是 Safari 未完成的 .download 暫存檔，不能匯入。請先點 Safari 右上角下載箭頭確認下載完成（變回 .mp3 / .m4a）後再選取。'};
+  }
+  if(!file.size){
+    return {ok:false,msg:'讀取到 0 位元組的空檔案。如果檔案在 iCloud 雲碟或雲端硬碟，請先點開下載到本機後再匯入。'};
+  }
+  if(/\.(pdf|jpg|jpeg|png|gif|webp|heic|txt|doc|docx|xls|xlsx|ppt|pptx|zip|rar|7z|html|htm)$/i.test(name)){
+    return {ok:false,msg:`「${name}」不是音檔，請改選 MP3 / M4A / WAV / AAC / MP4 音訊檔案。`};
+  }
+  return {ok:true,msg:''};
+}
+function handleAudioPick(file){
+  if(!file)return;
+  selectedAudioFile=file;
+  const check=validateAudioSelection(file);
+  const mb=(file.size/1024/1024).toFixed(2);
+  if(!check.ok){
+    setStatus($('selectedAudioInfo'),check.msg,'err');
+    return;
+  }
+  setStatus($('selectedAudioInfo'),`已選取：${file.name}（${mb} MB）`,'ok');
+  if(!upgradingSongId&&!$('newName').value.trim()){
+    const base=(file.name||'').replace(/\.[^.]+$/,'').trim();
+    if(base)$('newName').value=base;
+  }
+}
+$('newAudio').onchange=e=>handleAudioPick(e.target.files[0]);
+$('newAudioAny').onchange=e=>handleAudioPick(e.target.files[0]);
+$('pickAudioAnyBtn').onclick=()=>{
+  $('newAudioAny').value='';
+  $('newAudioAny').click();
+};
+
 $('createSong').onclick=async()=>{
   const isUpgrade=Boolean(upgradingSongId);
   const name=$('newName').value.trim();
-  const file=$('newAudio').files[0];
+  const file=selectedAudioFile||$('newAudio').files[0]||$('newAudioAny').files[0];
   if(!name)return alert('請輸入歌名。');
-  if(!file)return alert('請匯入音檔（MP3 / M4A / WAV / AAC）。');
-  if(!/\.(mp3|m4a|wav|aac|flac|ogg|mp4)$/i.test(file.name)&&!(file.type||'').startsWith('audio/')){
-    return alert('請選擇有效的音檔格式（MP3 / M4A / WAV / AAC）。');
+  const check=validateAudioSelection(file);
+  if(!check.ok){
+    setStatus($('selectedAudioInfo'),check.msg,'err');
+    return alert(check.msg);
   }
   const AC=window.AudioContext||window.webkitAudioContext;
   if(!AC)return alert('此瀏覽器不支援 Web Audio API。');
   const ctx=new AC();
   $('createSong').disabled=true;
   try{
-    $('analysisStatus').textContent='正在讀取音檔…';
+    setStatus($('analysisStatus'),'正在讀取音檔…');
     const result=await buildFingerprints(file,ctx);
     if(isUpgrade&&song&&song.id===upgradingSongId){
       song.fingerprints=result.fps;
@@ -745,8 +793,10 @@ $('createSong').onclick=async()=>{
     }
   }catch(e){
     console.error(e);
-    alert('聲紋分析失敗：'+(e.message||e)+'。請確認音檔格式（建議 MP3 / M4A）及平板可用記憶體。');
-    $('analysisStatus').textContent='分析失敗，請再試一次。';
+    const reason=e&&e.message?e.message:String(e);
+    const msg=`無法解碼「${file.name}」：${reason}。請確認檔案是完整的 MP3 / M4A / WAV / AAC 音檔（非網頁檔或尚未下載完成的 .download 檔）。`;
+    setStatus($('analysisStatus'),msg,'err');
+    alert('聲紋分析失敗：'+msg);
   }finally{
     $('createSong').disabled=false;
     ctx.close().catch(()=>{});
